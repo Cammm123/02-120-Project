@@ -9,3 +9,9 @@ __pycache__/
 *.pyc
 .venv/
 .pytest_cache/
+
+# Daily quiz: date of the last quiz prompt (per machine)
+.claude/quiz-last-date
+
+# Sweep raw results (6.5 MB; regenerate with node web/learn-sweep-preview.js)
+output/learn/sweep-preview.json

@@ -57,3 +57,25 @@ To remember:
   every empty year. Older cells have more empty years, so their count is cut
   more (×0.878 at 30, ×0.755 at 60), and the line rises more slowly.
 - Ways push the slope up to about 3; misses pull it down to 2.84.
+
+## Why v2 needs a new exact formula (Cameron's words, 2026-11-25)
+
+After the stepping-table session (exercises: r = 2, p = 0.5):
+
+> V1's binomial formula cannot handle a carcinogen because it doesn't have
+> that extra weight step to it, which our variable m accounts for.
+>
+> In the year-2 exercise, the number 37.5 comes from m.
+
+(Fixed after: not a "weight step", since "weight" means the paper's t₀ weight;
+and m does go into the stepping table, see below.)
+
+To remember:
+- The binomial assumes the SAME p for every hit in every year. The carcinogen
+  breaks that: hit #k's chance is m × p, only in the exposure years.
+- Stepping: keep a table "chance this cell has 0, 1, ..., r hits", and update it
+  one year at a time with THAT year's chance for each hit. m goes in here.
+  - no carcinogen: 100/0/0 → 50/50/0 → 25/50/25 (same as the binomial)
+  - hit #2 at m = 1.5 in year 2: 50/50/0 → 25/37.5/37.5 (0.5 × 0.75 = 37.5% done)
+- A person is still cancer-free with chance (1 − q)^N: every cell has the same
+  exposure and flips its own coin. Only how we get q changes.

@@ -639,3 +639,33 @@ age 20 up the points follow the line; groups 0-4 and 5-9 have no cases, and
 ### Next steps
 1. v2 carcinogen before Dec 1 (spec first).
 2. Video demo (5 min, my voice), linked from README and the site.
+
+## 2026-11-24 to 11-25: agenda, daily quiz, and the v2 spec (approved)
+
+- Agenda to Dec 1 set (v2 is what answers Q1; then the page, the video).
+- Daily quiz: a SessionStart hook (.claude/hooks/daily_quiz.py) starts the
+  first session each day with 3 questions (.claude/skills/daily-quiz);
+  results in notes/quiz-log.md. Tested on a scratch folder.
+- Learned the stepping table (the exact answer with a carcinogen) by hand:
+  25/50/25 with no carcinogen; 25/37.5/37.5 with hit #2 at m = 1.5. Notes in
+  notes/armitage-doll-my-notes.md. Weak spot logged: where m enters.
+- v2 spec written and APPROVED (spec.txt, "v2: THE CARCINOGEN"). Decided:
+  - a sweep (grid search) over r = 6-10, hit k, start, stop, m, scored with
+    the exact stepping table (prototype: 42,840 settings in 0.5 s)
+  - m is a multiplier, 1 to 1/p (slider capped; model.js throws as a
+    safety net); stop age not included (LIMITATIONS 1a)
+  - the bend = slope 40-64 vs 75-84 (England 8.17 and 1.89, recomputed from
+    data/; the proposal's "about 8" holds only from 40)
+  - pass line: both slopes within +-1 of England's; whole-curve MSE also
+    reported (alone it rates the STRAIGHT r = 8 curve best, 0.035)
+- FOUND: A&D's timing check predicts 5,033, our yearly model gives ~25,000
+  (C(54,5)/C(9,5) = 25,099), even with rare hits. Cause: one hit per year
+  (my LIMITATIONS 2a point). Smaller steps recover it (monthly 5,488, daily
+  4,966). DECIDED: keep yearly steps for Dec 1; Test Case 2 checks 25,099.
+- With no carcinogen, before ~ after (r = 9: 8.39 vs 8.01), so any bend in
+  the sweep comes from the carcinogen. England's "before" needs r ~ 9.
+
+### Next steps
+1. Quiz on the +-1 pass line (asked for Nov 26).
+2. Build the stepping table with HAND CHECKs 9-11 (tests first).
+3. Carcinogen in the simulation (off = v1 test), the timing check, then the sweep.

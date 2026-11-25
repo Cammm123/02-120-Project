@@ -398,6 +398,173 @@ Done when:
   5. The CI5 citation is on the page (required by the data's terms of use).
 
 
+v2: THE CARCINOGEN (drafted 2026-11-25; APPROVED by Cameron 2026-11-25)
+=============================================================
+Goal: answer Q1 with a SWEEP (decided by Cameron, 2026-11-25): try every
+combination of which hit, start age, stop age and strength on a grid, score
+each one against CI5 England lung cancer in men, and report the map of which
+settings bend the curve like England's and which don't. Not regression or
+an optimizer: Q1 asks whether timing CAN produce the bend, so we want the
+whole map, not one best point. (Grid search, a tool ML uses to tune settings.)
+
+V2.1 THE RULE (decided: multiplier, LIMITATIONS 1a)
+  Four new settings: hit k (1 ... r), start age, stop age, strength m.
+  Each year a cell flips one coin, exactly as in v1. The chance it uses:
+      m x p   if the person is exposed this year AND the cell's next hit is #k
+      p       otherwise
+  m = 1 means no carcinogen.
+
+      one cell, r = 3, hit #2 sped up, exposed at ages 2-3
+
+      age:        0      1      2      3      4
+      exposed?    no     no     YES    YES    no
+      next hit:   #1     #2     #2     #3     #3
+      chance:     p      p      m x p  p      p   (age 3: next hit is #3,
+                                                    so no help)
+
+  DECIDED (Cameron, 2026-11-25):
+    a. Stop age NOT included: exposed when start <= age < stop. Start 20,
+       stop 50 = ages 20 ... 49 = 30 years ("quits on the 50th birthday");
+       years exposed = stop - start. A one-year burst at 5 = start 5,
+       stop 6. start = stop = never exposed (V2.2's off switch). The page
+       prints the exposed ages, e.g. "exposed ages 20-49 (30 years)".
+    b. m >= 1 only (a carcinogen speeds a hit up; no protective m < 1).
+       m x p can't go over 1: the page's m slider stops at 1/p (200 at
+       p = 0.005, 100 at p = 0.01). As a safety net, model.js still
+       throws if it is ever given m < 1 or m x p > 1 (like v1's p > 1).
+
+V2.2 CARCINOGEN OFF = v1 EXACTLY
+  Exposure is decided by age alone, so v2 draws NO extra random numbers:
+  same seed, same draws, same order as v1. Only the threshold changes.
+  Test: with m = 1, or start = stop (never exposed), v2's table of people
+  is identical to v1's simulatePopulation, for seeds 1-5.
+  Later, if exposure becomes random (e.g. only some people smoke): those
+  draws come AFTER all of v1's (Cameron's "last column" idea, 2026-11-25),
+  or from a second generator, so v1's people never shift.
+
+V2.3 THE EXACT ANSWER WITH A CARCINOGEN (the stepping table)
+  v1's binomial needs one p for every hit in every year; a carcinogen breaks
+  that. Instead, keep a table "chance one cell has 0, 1, ..., r hits" and
+  step it one year at a time with THAT year's chance for each hit:
+      from j hits (j < r), chance c = that year's chance for hit #(j+1):
+        share c moves to j + 1, share 1 - c stays at j
+      cells at r stay at r.
+  q(t) = the r-hits entry after t years. Everything after that is v1's:
+  a person is cancer-free with chance (1 - q)^N (every cell has the same
+  exposure and flips its own coin), and expectedRates' maths is reused.
+  r + 1 numbers x 85 years per setting: fast enough for the sweep.
+
+  HAND CHECK 9 (Cameron's exercise): r = 2, p = 0.5, no carcinogen.
+      start 100 / 0 / 0 -> after 1 year 50 / 50 / 0 -> after 2: 25 / 50 / 25
+      q(2) = 0.25, the same as v1's cellDoneChance(2, 2, 0.5) = C(2,2) 0.5^2.
+  HAND CHECK 10 (Cameron's exercise): same, hit #2 at m = 1.5 at age 1 only
+      (start 1, stop 2), so hit #2's chance that year is 0.75.
+      after 1 year 50 / 50 / 0 -> after 2: 25 / 37.5 / 37.5 -> q(2) = 0.375
+      With N = 2 cells: cancer-free chance (1 - 0.375)^2 = 0.390625.
+  HAND CHECK 11: with no carcinogen the stepping table must equal v1's
+      binomial for every t = 0 ... 85 (r = 4, p = 0.005, and r = 7).
+  Then the simulation is compared with it by z-scores and the pass line,
+  as in v1 (does the carcinogen CODE do what the rule says?).
+
+V2.4 TEST CASE 2: THE TIMING CHECK (open)
+  Source: A&D appendix p. 11. A change in hit #s's chance at age t0 affects
+  the rate at age t with weight t0^(s-1) (t - t0)^(r-s-1). For s = 1, r = 7,
+  t = 60: burst at 5 -> 55^5, burst at 50 -> 10^5, ratio 5.5^5 = 5,033.
+  What it says: the EXTRA rate at 60 from a burst at 5 is about 5,033x the
+  extra rate from the same burst at 50 (not the whole rate).
+
+  FOUND 2026-11-25: our model gives about 25,000, not 5,033. The cause is
+  the one-hit-per-year step (LIMITATIONS 2a), not the stand-in p. A&D use
+  continuous time. DECIDED (Cameron): keep yearly steps for Dec 1 and check
+  OUR model's own number.
+
+  Our number, by hand (counting): r = 7, hit #1 lands in the burst year,
+  hits #2-6 need 5 different later years before age 60, hit #7 at age 60.
+      burst at 5:  5 hits in the 54 years 6 ... 59 -> C(54, 5) = 3,162,510
+      burst at 50: 5 hits in the 9 years 51 ... 59 -> C(9, 5) = 126
+                   (9 x 8 x 7 x 6 x 5 / 120 = 126)
+      ratio = 3,162,510 / 126 = 25,099
+  (A&D's continuous count for the late burst is 10^5 / 5! = 833, not 126:
+  fitting 5 hits into 9 whole years one per year is much harder, and that
+  hurts the late burst far more than the early one.)
+
+  The test (on V2.3's exact stepping table, not the simulation: the extra
+  cases at 60 from a burst at 50 are far too few to count in a run):
+      burst = one year (start = age, stop = age + 1), hit #1, m = 2
+      measure: extra chance a cell gets hit #7 during age 60
+      p = 0.0001 (rare hits): ratio within 1% of 25,099
+          (prototype, 2026-11-25, untested: 25,080)
+      p = 0.005 (our default): reported, not tested (prototype: 24,150;
+          misses pull it a little lower)
+  Burst settings approved by Cameron, 2026-11-25.
+
+V2.5 THE BEND (open, discussed after V2.4)
+  CI5 England lung, men, recomputed 2026-11-25 from data/ (proposal said
+  "about 8 before 65, about 2 at 75-84"):
+      75-79 -> 80-84: 1.89  (by hand: ln(512/455) / ln(82.5/77.5) = 1.89)
+      40-44 ... 60-64: 8.17      25-29 ... 60-64: 7.00
+  DECIDED (Cameron, 2026-11-25): "before 65" = 40-44 ... 60-64 (slope
+  8.17), to match the proposal's "about 8". Under 40, lung cancer has only
+  3-203 cases per group, so those rates are noisier.
+  So the bend is measured by TWO slopes, for England and for every sweep
+  setting alike:
+      before = slope over 40-44 ... 60-64   (England 8.17)
+      after  = slope over 75-79 ... 80-84   (England 1.89)
+  A straight line has before = after; a bend has after much lower.
+  (A&D p. 7: slowing a LATE hit in middle age gives "a deficit ... in the
+  older age groups", so stopping exposure should lower "after".)
+
+V2.6 THE CLOSENESS SCORE AND PASS LINE (DECIDED by Cameron, 2026-11-25;
+fixed BEFORE running the sweep, MODEL item 10)
+  Only the SHAPE can be compared (stand-in p). Both scores ignore height.
+  PASS LINE, score (a), the bend's two slopes (V2.5):
+      score = (before - 8.17)^2 + (after - 1.89)^2
+      PASS if |before - 8.17| <= 1 AND |after - 1.89| <= 1
+      e.g. before 8.0, after 2.5: 0.17^2 + 0.61^2 = 0.40, passes
+  ALSO REPORTED, score (b), the whole curve: slide the curve's log rates by
+  the best amount (the mean gap), then the mean squared gap over the 9
+  groups 40-44 ... 80-84. Not a pass line, because it misses a missing
+  bend: the STRAIGHT r = 8 curve (no carcinogen) gets the best (b) of
+  r = 6-10, 0.035, while its after slope is 6.91 (England 1.89); (a)
+  scores it 0.88 + 25.2 = 26.1, a clear fail. A setting that passes (a)
+  with a large (b) is worth a look.
+  Why +-1: no stand-in model will hit England exactly (stand-in p, the
+  yearly step, no generational smoking change), so we need a line between
+  "same shape" and "different shape". England's own noise (after slope
+  about +-0.18, from ~18,700 and ~14,700 cases) is far too strict for
+  that. A slope is about r - 1, so 1 unit of slope is about one hit:
+  +-1 reads as "the same shape, within one hit's worth of steepness".
+  Also reported: how many settings pass at +-0.5 and +-2, so the answer
+  doesn't hang on the exact choice of 1.
+
+V2.7 THE SWEEP (after V2.3-V2.6)
+  Loop over r, hit k, start, stop, m; score each with V2.3's exact answer
+  (no simulation needed per square); report the map. Spot-check a few
+  squares by simulation.
+
+  r IS A SWEEP KNOB, r = 6 ... 10 (DECIDED by Cameron, 2026-11-25).
+  Why: with NO carcinogen (exact, N = 100, p = 0.005) the model's two
+  slopes are
+        r     before (40-64)   after (75-84)   cases per person by 85
+        4         2.83             2.65            0.088
+        7         6.10             5.83            0.000027
+        8         7.23             6.91            0.0000013
+        9         8.39             8.01            0.000000057
+      England     8.17             1.89
+  - before ~ after with no carcinogen (tiny natural bend), so a low
+    "after" in the sweep is the carcinogen's doing.
+  - England's steep "before" needs r ~ 9, far from v1's r = 4. Fixing
+    r = 9 would pick r from the same data we compare against; sweeping
+    r = 6-10 assumes nothing (A&D estimated 6-7 hits for most cancers).
+  Cost (prototype, untested, 2026-11-25): start/stop every 5 years,
+  m in {2, 5, 10, 20, 50, 100, 200}: r = 9 alone 9,639 settings in
+  0.15 s; r = 6-10, 42,840 settings in 0.5 s (k goes up to r, so
+  6+7+8+9+10 = 40 hit choices vs 9).
+  FOR PRESETS LATER: at r = 9, p = 0.005 a run of 20,000 people has ~0
+  cases (6 per 100 million), so presets showing a simulation need a
+  larger p. The sweep is unaffected (exact formula).
+
+
 NOT IN v1 (later versions)
 --------------------------
   v2: the carcinogen. It multiplies p for ONE chosen hit (#1 ... #r) between a
@@ -435,6 +602,22 @@ collect these, 2026-11-09)
    only the curve's shape. Next step: cells that divide (Luebeck & Moolgavkar
    2002).
 
+   1a. The carcinogen is a MULTIPLIER m on the stand-in p (decided by
+       Cameron, 2026-11-25). While exposed, the sped-up hit's chance is
+       m x p (m = 1 means no carcinogen); the page shows the resulting
+       chance next to the slider. The proposal's wording ("p, the chance
+       per year of the hit a carcinogen speeds up") could be read as
+       setting that chance directly. We didn't, because:
+         - p is already a stand-in (item 1), so a directly set "exposed
+           chance" would not be a real-world number either.
+         - Setting it directly ties the carcinogen's strength to base p
+           without saying so: 0.05 is 10x at p = 0.005 but 5x at p = 0.01.
+           A multiplier keeps "how strong is the carcinogen" separate.
+         - It matches Armitage & Doll's appendix (p. 11), which describes
+           a hit's chance changing relative to its normal value.
+       So the carcinogen's strength is only meaningful relative to p, and
+       m cannot be read as a measured strength of tobacco smoke.
+
 2. No childhood cancer (found 2026-11-09). With r hits needed, nobody can get
    cancer before age r - 1: with r = 6 or 7 (the range for adult lung
    cancer), group 0-4 has expected cases exactly 0, because 6 hits need at
@@ -443,6 +626,41 @@ collect these, 2026-11-09)
    cancer of young children, where the first hit can be inherited. Our model
    uses one r for everyone, born with 0 hits. Next steps: let some people be
    born with hits already (inherited), or use a smaller r for other cancers.
+
+   2a. The cause: at most ONE hit per cell per year (noticed by Cameron,
+       2026-11-25). Each year a cell flips one coin (MODEL item 2), so r
+       hits take at least r years. Real cells could get two hits in the
+       same year, just rarely. At p = 0.005, two in one year would have a
+       chance of about p x p = 0.000025, 200x rarer than one hit, so the cap
+       barely changes the curve at our settings. It would matter at large p
+       (at p = 0.5, p x p = 0.25: two hits in a year would be half as
+       common as one, and the cap would throw all of those away).
+       Armitage & Doll's own maths uses continuous time, with no such cap.
+
+       Where it DOES matter: timing (found 2026-11-25, V2.4). A&D's timing
+       check (r = 7, burst on hit #1 at 5 vs at 50, rate at 60) predicts
+       5,033; our yearly model gives about 25,000, even with rare hits.
+       Splitting each year into s steps (chance p/s per step) shrinks the
+       gap (prototype stepping table, p = 0.0001, one-year burst, m = 2):
+
+           steps per year    ratio     vs A&D's 5,033
+           1 (our model)     25,080    5x too high
+           2                  9,871    2x
+           12 (months)        5,488    9% high
+           52 (weeks)         5,067    0.7%
+           365 (days)         4,966    1% low
+
+       So A&D's number is right for continuous time, and ours differs only
+       because of the yearly step. DECIDED (Cameron, 2026-11-25): keep
+       yearly steps for Dec 1. Cost of smaller steps, measured: about 70
+       hand-worked numbers in model.test.js would change (simulatePerson,
+       simulatePopulation, cellDoneChance, expectedRates, runReport), plus
+       HAND CHECKs 1-8 and the page/README numbers; a run would take
+       about 12x longer at monthly steps.
+       Next step: draw "how long until this cell's next hit" once per hit
+       (a waiting time) instead of one coin per step. That makes small
+       steps (or continuous time) about as fast as now. It changes which
+       people each seed makes, so seeded tests need new hand-worked numbers.
    (In the report this shows as z = null, "expected 0" in group 0-4; a
    simulated case there would be a bug and is marked red.)
 
