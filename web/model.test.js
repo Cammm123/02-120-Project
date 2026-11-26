@@ -2,6 +2,7 @@
 // Every expected number below was worked out by hand (or by a separate,
 // differently written program) rather than copied from model.js output.
 
+const model = require("./model.js");
 const { makeRng, stepCell, YEARS, simulatePerson, simulatePopulation, ageGroupRates, fitLine, logLogFit, cellDoneChance, expectedRates, zScores, summarizeZ, runReport, realRates, shiftToMeet, matchVerdict } = require("./model.js");
 
 let passed = 0;
@@ -1173,6 +1174,171 @@ console.log("\nmatchVerdict");
   // 5. End to end: seed 1 defaults match (sum 20.9 < 26.7).
   const rep = safe(() => runReport(20000, 100, 4, 0.005, 1));
   check("defaults seed 1 through runReport: matches", (safe(() => matchVerdict(rep.zSummary)) || {}).matches, true);
+}
+
+// ---------------------------------------------------------------------------
+// hitChance(age, nextHit, p, carcinogen): the v2 rule (spec V2.1, decided
+// 2026-11-25). carcinogen = { hit, start, stop, m } or null (none).
+// Exposed when start <= age < stop (stop NOT included). Chance = m x p if
+// exposed AND nextHit === hit, else p. m >= 1 and m x p <= 1, or it throws.
+// ---------------------------------------------------------------------------
+console.log("\nhitChance");
+{
+  const hitChance = model.hitChance;
+  const c = { hit: 2, start: 20, stop: 50, m: 3 }; // hit #2, ages 20-49, 3x
+  // 1. The ordinary case: exposed, right hit -> 3 x 0.005 = 0.015.
+  checkClose("age 30, next hit #2: 3 x 0.005 = 0.015", safe(() => hitChance(30, 2, 0.005, c)), 0.015);
+  // 2. Wrong hit: the carcinogen only speeds up hit #2.
+  checkClose("age 30, next hit #1: wrong hit, 0.005", safe(() => hitChance(30, 1, 0.005, c)), 0.005);
+  checkClose("age 30, next hit #3: wrong hit, 0.005", safe(() => hitChance(30, 3, 0.005, c)), 0.005);
+  // 3. Edges of the exposure: start included, stop NOT included.
+  checkClose("age 20 (start): included, 0.015", safe(() => hitChance(20, 2, 0.005, c)), 0.015);
+  checkClose("age 49 (last exposed year): 0.015", safe(() => hitChance(49, 2, 0.005, c)), 0.015);
+  checkClose("age 50 (stop): NOT included, 0.005", safe(() => hitChance(50, 2, 0.005, c)), 0.005);
+  checkClose("age 19 (before start): 0.005", safe(() => hitChance(19, 2, 0.005, c)), 0.005);
+  // 4. No carcinogen = v1: plain p.
+  checkClose("no carcinogen (null): 0.005", safe(() => hitChance(30, 2, 0.005, null)), 0.005);
+  checkClose("start = stop = 30: never exposed, 0.005", safe(() => hitChance(30, 2, 0.005, { hit: 2, start: 30, stop: 30, m: 3 })), 0.005);
+  checkClose("m = 1: no change, 0.005", safe(() => hitChance(30, 2, 0.005, { hit: 2, start: 20, stop: 50, m: 1 })), 0.005);
+  // 5. Other numbers, so a hardcoded 0.015 can't pass: hit #1, m = 2, p = 0.01 -> 0.02.
+  checkClose("hit #1, m = 2, p = 0.01, age 84: 0.02", safe(() => hitChance(84, 1, 0.01, { hit: 1, start: 0, stop: 85, m: 2 })), 0.02);
+  checkClose("same, age 0 (start 0 included): 0.02", safe(() => hitChance(0, 1, 0.01, { hit: 1, start: 0, stop: 85, m: 2 })), 0.02);
+  // 6. The cap: m x p = 200 x 0.005 = 1 exactly is allowed.
+  checkClose("m = 200, p = 0.005: exactly 1, allowed", safe(() => hitChance(30, 2, 0.005, { hit: 2, start: 20, stop: 50, m: 200 })), 1);
+  // 7. Not allowed (spec V2.1 b, plus cases the spec is silent on).
+  checkThrows("m = 0.5: below 1", () => hitChance(30, 2, 0.005, { hit: 2, start: 20, stop: 50, m: 0.5 }), "m must be at least 1");
+  checkThrows("m = 300, p = 0.005: 1.5 is over 1", () => hitChance(30, 2, 0.005, { hit: 2, start: 20, stop: 50, m: 300 }), "m x p must be at most 1");
+  checkThrows("stop before start", () => hitChance(30, 2, 0.005, { hit: 2, start: 50, stop: 20, m: 3 }), "stop age must be");
+  checkThrows("hit 0: hits are #1, #2, ...", () => hitChance(30, 2, 0.005, { hit: 0, start: 20, stop: 50, m: 3 }), "hit must be a whole number");
+}
+
+// ---------------------------------------------------------------------------
+// stepYear(table, age, p, carcinogen): ONE year of the stepping table (spec
+// V2.3). table[j] = chance a cell has j hits (j = 0 ... r). From j < r hits,
+// share c = hitChance(age, j + 1, p, carcinogen) moves to j + 1, 1 - c stays.
+// Cells at r stay at r. Returns a NEW table; the input is not changed.
+// ---------------------------------------------------------------------------
+console.log("\nstepYear");
+{
+  const stepYear = model.stepYear;
+  const near = (a, b) => Array.isArray(a) && a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 1e-12);
+  // 1. Today's quiz (2026-11-26): r = 3, p = 0.1, hit #2 at m = 3 this year.
+  //    0 hits: 50 x 0.1 = 5 move, 45 stay. 1 hit: 30 x 0.3 = 9 move, 21 stay.
+  //    2 hits: 20 x 0.1 = 2 move, 18 stay. -> 45 / 5+21 / 9+18 / 2 = 45/26/27/2.
+  const quizC = { hit: 2, start: 30, stop: 31, m: 3 };
+  check("quiz: 50/30/20/0 with m = 3 on hit #2 -> 45/26/27/2", near(safe(() => stepYear([0.5, 0.3, 0.2, 0], 30, 0.1, quizC)), [0.45, 0.26, 0.27, 0.02]), true);
+  // 2. Same year without the carcinogen: 30 x 0.1 = 3 move -> 45/32/21/2.
+  check("quiz, no carcinogen -> 45/32/21/2", near(safe(() => stepYear([0.5, 0.3, 0.2, 0], 30, 0.1, null)), [0.45, 0.32, 0.21, 0.02]), true);
+  // 3. Same carcinogen, but age 31 is past its stop: the same as no carcinogen.
+  check("quiz table at age 31 (after stop) -> 45/32/21/2", near(safe(() => stepYear([0.5, 0.3, 0.2, 0], 31, 0.1, quizC)), [0.45, 0.32, 0.21, 0.02]), true);
+  // 4. HAND CHECK 9 year 2: r = 2, p = 0.5, 50/50/0 -> 25/50/25.
+  check("HC9 year 2: 50/50/0 -> 25/50/25", near(safe(() => stepYear([0.5, 0.5, 0], 1, 0.5, null)), [0.25, 0.5, 0.25]), true);
+  // 5. Cells already done stay done: 0/0/1 -> 0/0/1.
+  check("all at r stay at r: 0/0/1 -> 0/0/1", near(safe(() => stepYear([0, 0, 1], 5, 0.5, null)), [0, 0, 1]), true);
+  // 6. The input table is not changed (a new array comes back).
+  //    (Must also return a table, or a missing function would pass this.)
+  const input = [0.5, 0.3, 0.2, 0];
+  const out = safe(() => stepYear(input, 30, 0.1, quizC));
+  check("input table unchanged, and a new table returned", Array.isArray(out) && out !== input && JSON.stringify(input) === JSON.stringify([0.5, 0.3, 0.2, 0]), true);
+}
+
+// ---------------------------------------------------------------------------
+// cellDoneChances(r, p, carcinogen): q[t] = chance one cell has all r hits
+// after t years, t = 0 ... 85 (spec V2.3). Starts at 100% with 0 hits and
+// applies stepYear for ages 0 ... 84.
+// ---------------------------------------------------------------------------
+console.log("\ncellDoneChances");
+{
+  const cellDoneChances = model.cellDoneChances;
+  const q2 = safe(() => cellDoneChances(2, 0.5, null)) || [];
+  // 1. Shape: one number per t = 0 ... 85.
+  check("length 86 (t = 0 ... 85)", q2.length, 86);
+  // 2. HAND CHECK 9: r = 2, p = 0.5: q(0) = 0, q(1) = 0 (2 hits need 2 years), q(2) = 0.25.
+  checkClose("HC9: q(0) = 0", q2[0], 0);
+  checkClose("HC9: q(1) = 0 (one hit per year)", q2[1], 0);
+  checkClose("HC9: q(2) = 0.25", q2[2], 0.25);
+  // 3. HAND CHECK 10: hit #2 at m = 1.5 during age 1 only -> q(2) = 0.375.
+  const q10 = safe(() => cellDoneChances(2, 0.5, { hit: 2, start: 1, stop: 2, m: 1.5 })) || [];
+  checkClose("HC10: q(2) = 0.375", q10[2], 0.375);
+  // 4. r = 1, p = 0.5: done unless every year missed: 1 - 0.5^t = 0.5, 0.75, 0.875.
+  const q1 = safe(() => cellDoneChances(1, 0.5, null)) || [];
+  checkClose("r = 1: q(1) = 0.5", q1[1], 0.5);
+  checkClose("r = 1: q(2) = 0.75", q1[2], 0.75);
+  checkClose("r = 1: q(3) = 0.875", q1[3], 0.875);
+  // 5. HAND CHECK 11: no carcinogen = v1's tested binomial (a different method)
+  //    at EVERY t, to 1e-9 relative (q can be as small as 0.005^7 = 7.8e-17).
+  for (const r of [4, 7]) {
+    const q = safe(() => cellDoneChances(r, 0.005, null));
+    let ok = Array.isArray(q) && q.length === 86;
+    if (ok) for (let t = 0; t <= 85; t++) {
+      const v1 = cellDoneChance(t, r, 0.005);
+      if (v1 === 0 ? q[t] !== 0 : !relClose(q[t], v1, 1e-9)) ok = false;
+    }
+    check(`HC11: r = ${r}, p = 0.005, no carcinogen = v1's cellDoneChance at all 86 ages`, ok, true);
+  }
+  // 6. A carcinogen can only ADD hits (m >= 1): q is higher at 60 with one than without.
+  const base = safe(() => cellDoneChances(4, 0.005, null)) || [];
+  const withC = safe(() => cellDoneChances(4, 0.005, { hit: 1, start: 10, stop: 40, m: 10 })) || [];
+  check("r = 4: carcinogen raises q(60)", withC[60] > base[60], true);
+  //    (Both must be arrays: two error messages could share a letter at [10].)
+  check("r = 4: before exposure (t = 10) q is unchanged", Array.isArray(withC) && Array.isArray(base) && withC[10] === base[10], true);
+  // 7. Bad inputs.
+  checkThrows("r = 0", () => cellDoneChances(0, 0.5, null), "r (hits) must be a whole number >= 1");
+  checkThrows("p = 1.5", () => cellDoneChances(2, 1.5, null), "p must be a number from 0 to 1");
+}
+
+// ---------------------------------------------------------------------------
+// cellNotDoneLogs(r, p, carcinogen): log of (1 - q[t]) for t = 0 ... 85, taken
+// as the SUM of the table's columns below r (never 1 - q, which rounds to 0
+// when q is almost 1). Feeds expectedRates when there is a carcinogen.
+// ---------------------------------------------------------------------------
+console.log("\ncellNotDoneLogs");
+{
+  const cellNotDoneLogs = model.cellNotDoneLogs;
+  const hc10 = { hit: 2, start: 1, stop: 2, m: 1.5 };
+  const L = safe(() => cellNotDoneLogs(2, 0.5, hc10)) || [];
+  check("length 86", L.length, 86);
+  checkClose("t = 0: log(1) = 0", L[0], 0);
+  // HC10: not done after 2 years = 25 + 37.5 = 62.5%.
+  checkClose("HC10: t = 2: log(0.625)", L[2], Math.log(0.625));
+  // Continued by hand (see the table above this section in the session): 11/64 after 5 years.
+  checkClose("HC10 continued: t = 5: log(11/64)", L[5], Math.log(11 / 64));
+  // No carcinogen = v1's tested logCellNotDone at every age (r = 4, 7).
+  for (const r of [4, 7]) {
+    const mine = safe(() => cellNotDoneLogs(r, 0.005, null));
+    let ok = Array.isArray(mine) && mine.length === 86;
+    if (ok) for (let t = 0; t <= 85; t++) {
+      const v1 = model.logCellNotDone(t, r, 0.005);
+      if (v1 === 0 ? mine[t] !== 0 : !relClose(mine[t], v1, 1e-9)) ok = false;
+    }
+    check(`r = ${r}: no carcinogen = v1's logCellNotDone at all 86 ages`, ok, true);
+  }
+  // The rounding trap: r = 1, p = 0.5, t = 85: not done = 0.5^85 = 2.6e-26,
+  // log = -85 ln 2 = -58.918. log(1 - q) would give log(0) = -Infinity.
+  checkRelClose("r = 1, p = 0.5, t = 85: -85 ln 2 (no rounding to -Infinity)", (safe(() => cellNotDoneLogs(1, 0.5, null)) || [])[85], -85 * Math.LN2, 1e-12);
+}
+
+// ---------------------------------------------------------------------------
+// expectedRates(N, r, p, carcinogen): v1's exact rates, now with an optional
+// carcinogen (spec V2.3). No carcinogen (left out or null) = v1 unchanged.
+// ---------------------------------------------------------------------------
+console.log("\nexpectedRates with a carcinogen");
+{
+  const v1 = expectedRates(100, 4, 0.005);
+  const same = (a) => Array.isArray(a) && a.length === 17 && a.every((g, i) => relClose(g.rate, v1[i].rate, 1e-9) && relClose(g.casesPerPerson, v1[i].casesPerPerson, 1e-9));
+  // 1. Three ways to be "off" give v1's rates exactly (v1's binomial vs the stepping table).
+  check("null carcinogen = v1", same(safe(() => expectedRates(100, 4, 0.005, null))), true);
+  check("m = 1 = v1", same(safe(() => expectedRates(100, 4, 0.005, { hit: 2, start: 20, stop: 50, m: 1 }))), true);
+  check("start = stop = v1", same(safe(() => expectedRates(100, 4, 0.005, { hit: 2, start: 30, stop: 30, m: 10 }))), true);
+  // 2. Person-level hand check: N = 2, r = 2, p = 0.5, HC10's carcinogen.
+  //    S(5) = (11/64)^2 = 121/4096, so group 0-4 has 1 - 121/4096 = 3975/4096 cases per person.
+  const g = safe(() => expectedRates(2, 2, 0.5, { hit: 2, start: 1, stop: 2, m: 1.5 })) || [];
+  checkClose("N = 2, HC10: group 0-4 cases per person = 3975/4096 = 0.970458984375", (g[0] || {}).casesPerPerson, 3975 / 4096);
+  // 3. Direction: a carcinogen on hit #1 during 10-39 raises the rate at 60-64.
+  const c = safe(() => expectedRates(100, 4, 0.005, { hit: 1, start: 10, stop: 40, m: 10 })) || [];
+  check("carcinogen raises the 60-64 rate", Array.isArray(c) && c[12].rate > v1[12].rate, true);
+  // 4. A bad carcinogen is refused (hitChance's check reaches through).
+  checkThrows("m = 0.5 refused", () => expectedRates(100, 4, 0.005, { hit: 2, start: 20, stop: 50, m: 0.5 }), "m must be at least 1");
 }
 
 // ---------------------------------------------------------------------------

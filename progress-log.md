@@ -669,3 +669,29 @@ age 20 up the points follow the line; groups 0-4 and 5-9 have no cases, and
 1. Quiz on the +-1 pass line (asked for Nov 26).
 2. Build the stepping table with HAND CHECKs 9-11 (tests first).
 3. Carcinogen in the simulation (off = v1 test), the timing check, then the sweep.
+
+## 2026-11-26: quiz, and the v2 exact answer built and tested
+
+- Daily quiz (notes/quiz-log.md): +-1 pass line, where m enters (fixed:
+  45/26/27/2), R^2 vs slope. All right after follow-ups. Retry: use the
+  question's own p; "stand-in p", not "p-value".
+- Built in web/model.js, tests first (each failed before the code existed):
+  - hitChance: the V2.1 rule (start included, stop not; m >= 1; m x p <= 1)
+  - stepYear: one year of the stepping table (my quiz table is a test)
+  - cellDoneChances: q for ages 0-85 (HAND CHECKs 9, 10, 11)
+  - cellNotDoneLogs + expectedRates(N, r, p, carcinogen): exact rates with a
+    carcinogen. Person-level hand check: N = 2, HC10 continued to 5 years,
+    not done 11/64, cases per person 3975/4096.
+  - 346 tests pass (296 v1 + 50 new).
+- Caught by the tests: the first cellNotDoneLogs summed the columns below r,
+  which is rough when q is tiny (1e-7 off at t = 4; exactly 0 at young ages
+  for r = 7). Fixed with v1's two routes: log1p(-q) when q < 0.5, the column
+  sum otherwise.
+- Also caught: 2 tests that passed before the code existed (a missing
+  function "changes nothing"; two error messages shared a letter). Fixed.
+- Not yet: the cap rounding at m = 1/p for the slider (e.g. p = 0.003).
+
+### Next steps
+1. Timing check (V2.4, 25,099) on the tested code.
+2. Re-run the sweep with the tested functions; compare with the preview.
+3. Carcinogen in the simulation (off = v1 test).

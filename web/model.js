@@ -51,6 +51,26 @@ function stepCell(hits, r, p, rand) {
   return rand() < p ? hits + 1 : hits;
 }
 
+/**
+ * The chance a cell gains its next hit this year (spec.txt V2.1, v2).
+ * carcinogen = { hit, start, stop, m } or null (no carcinogen = v1's p).
+ * The person is exposed when start <= age < stop (stop NOT included).
+ * Returns m x p if exposed AND nextHit is the carcinogen's hit, else p.
+ * Throws for hit not a whole number >= 1, stop < start, m < 1, or m x p > 1.
+ * Checks run on every call, so callers build a small table once per run
+ * instead of calling this for every cell every year.
+ */
+function hitChance(age, nextHit, p, carcinogen) {
+  if (carcinogen === null) return p;
+  const { hit, start, stop, m } = carcinogen;
+  if (!Number.isInteger(hit) || hit < 1) throw new Error(`hit must be a whole number >= 1, got ${hit}`);
+  if (!(stop >= start)) throw new Error(`stop age must be at least the start age, got start ${start}, stop ${stop}`);
+  if (!(m >= 1)) throw new Error(`m must be at least 1, got ${m}`);
+  if (m * p > 1) throw new Error(`m x p must be at most 1, got ${m} x ${p} = ${m * p}`);
+  const exposed = age >= start && age < stop;
+  return exposed && nextHit === hit ? m * p : p;
+}
+
 /** Years simulated per person: ages 0, 1, ..., 84 (the last CI5 group before 85+). */
 const YEARS = 85;
 
@@ -216,6 +236,46 @@ function cellDoneChance(t, r, p) {
 }
 
 /**
+ * One year of the stepping table (spec.txt V2.3, v2). table[j] = chance a
+ * cell has j hits, j = 0 ... r (r = table.length - 1). From j < r hits, a
+ * share c = hitChance(age, j + 1, p, carcinogen) moves to j + 1 and 1 - c
+ * stays; cells at r stay at r. Returns a NEW table (the input is not changed).
+ * No input checks on the table (cellDoneChances checks r and p);
+ * hitChance checks the carcinogen.
+ */
+function stepYear(table, age, p, carcinogen) {
+  const r = table.length - 1;
+  const next = new Array(r + 1).fill(0);
+  next[r] = table[r]; // done cells stay done
+  for (let j = 0; j < r; j++) {
+    const c = hitChance(age, j + 1, p, carcinogen);
+    next[j + 1] += table[j] * c; // gained hit #(j + 1)
+    next[j] += table[j] * (1 - c); // missed this year
+  }
+  return next;
+}
+
+/**
+ * q[t] = the chance one cell has all r hits after t years, t = 0 ... 85
+ * (spec.txt V2.3). Starts with every cell at 0 hits, then applies stepYear
+ * for ages 0 ... 84. With no carcinogen this equals cellDoneChance (HAND
+ * CHECK 11); with one, it is the exact answer the binomial can't give.
+ * Throws for r not a whole number >= 1 or p outside 0 to 1.
+ */
+function cellDoneChances(r, p, carcinogen) {
+  if (!Number.isInteger(r) || r < 1) throw new Error(`r (hits) must be a whole number >= 1, got ${r}`);
+  if (typeof p !== "number" || !(p >= 0 && p <= 1)) throw new Error(`p must be a number from 0 to 1, got ${p}`);
+  let table = new Array(r + 1).fill(0);
+  table[0] = 1; // at birth: 0 hits for sure
+  const q = [table[r]]; // q[0] = 0
+  for (let age = 0; age < YEARS; age++) {
+    table = stepYear(table, age, p, carcinogen);
+    q.push(table[r]);
+  }
+  return q;
+}
+
+/**
  * log of the chance that ONE cell is NOT done after t years: log P(Binomial(t, p) <= r - 1).
  * Two exact routes (spec.txt, arithmetic trap, decided 2026-11-14):
  *   q = cellDoneChance small (< 0.5): log1p(-q), so a tiny q like 1e-27 is kept;
@@ -239,6 +299,38 @@ function logCellNotDone(t, r, p) {
 }
 
 /**
+ * log of the chance one cell is NOT done (fewer than r hits) after t years,
+ * t = 0 ... 85, with an optional carcinogen (spec.txt V2.3, v2). Runs the
+ * stepping table (stepYear), with the same two routes as logCellNotDone
+ * (arithmetic trap, spec.txt):
+ *   q < 0.5: log1p(-q), q read from the table's last column. A sum close
+ *     to 1 keeps only ~16 digits, so its tiny gap from 1 would be rough
+ *     (found 2026-11-26: off by 1e-7 relative at t = 4, r = 4; exactly 0
+ *     at young ages for r = 7).
+ *   q >= 0.5: log of the SUM of the columns below r, never 1 - q, which
+ *     rounds to 0 (r = 1, p = 0.5, t = 85: 0.5^85 must not become log(0)).
+ * With no carcinogen this equals logCellNotDone at every t.
+ * Throws for r not a whole number >= 1 or p outside 0 to 1.
+ */
+function cellNotDoneLogs(r, p, carcinogen) {
+  if (!Number.isInteger(r) || r < 1) throw new Error(`r (hits) must be a whole number >= 1, got ${r}`);
+  if (typeof p !== "number" || !(p >= 0 && p <= 1)) throw new Error(`p must be a number from 0 to 1, got ${p}`);
+  let table = new Array(r + 1).fill(0);
+  table[0] = 1;
+  const logNotDone = (tab) => {
+    const q = tab[r];
+    if (q < 0.5) return Math.log1p(-q);
+    return Math.log(tab.slice(0, r).reduce((sum, x) => sum + x, 0));
+  };
+  const logs = [logNotDone(table)]; // t = 0: log(1) = 0
+  for (let age = 0; age < YEARS; age++) {
+    table = stepYear(table, age, p, carcinogen);
+    logs.push(logNotDone(table));
+  }
+  return logs;
+}
+
+/**
  * The exact rate in each five-year age group, with no random numbers
  * (spec.txt, THE EXACT ANSWER). Same shape as ageGroupRates:
  * [{ start, end, casesPerPerson, personYearsPerPerson, rate }, ...].
@@ -250,13 +342,18 @@ function logCellNotDone(t, r, p) {
  * Dividing by S(g) first means even S = 1e-300 gives the right rate. rate is null
  * only when nobody is left at all (log S(g) = -Infinity). No cutoff (the old
  * "S below 1e-12 is 0" rule broke groups it landed in; replaced 2026-11-14).
- * Throws for N not a whole number >= 1; cellDoneChance checks r and p.
+ * v2: optional carcinogen ({ hit, start, stop, m }, spec.txt V2.3). Left out
+ * or null -> v1's binomial route, unchanged. Given (even m = 1) -> the
+ * stepping table, cellNotDoneLogs. Everything after log S is the same.
+ * Throws for N not a whole number >= 1; cellDoneChance or cellNotDoneLogs
+ * checks r and p, and hitChance checks the carcinogen.
  */
-function expectedRates(N, r, p) {
+function expectedRates(N, r, p, carcinogen = null) {
   if (!Number.isInteger(N) || N < 1) throw new Error(`N (cells) must be a whole number >= 1, got ${N}`);
   const logS = [];
+  const stepLogs = carcinogen === null ? null : cellNotDoneLogs(r, p, carcinogen);
   for (let t = 0; t <= YEARS; t++) {
-    logS.push(N * logCellNotDone(t, r, p));
+    logS.push(N * (stepLogs === null ? logCellNotDone(t, r, p) : stepLogs[t]));
   }
   const groups = [];
   for (let start = 0; start < YEARS; start += 5) {
@@ -439,4 +536,4 @@ function matchVerdict(zSummary) {
   return { passLine, matches: zSummary.sumZ2 <= passLine };
 }
 
-if (typeof module !== "undefined") module.exports = { makeRng, stepCell, YEARS, simulatePerson, simulatePopulation, ageGroupRates, fitLine, logLogFit, cellDoneChance, expectedRates, zScores, summarizeZ, runReport, realRates, shiftToMeet, matchVerdict, SLOPE_FROM, FEW_CASES };
+if (typeof module !== "undefined") module.exports = { makeRng, stepCell, hitChance, stepYear, cellDoneChances, cellNotDoneLogs, YEARS, simulatePerson, simulatePopulation, ageGroupRates, fitLine, logLogFit, cellDoneChance, logCellNotDone, expectedRates, zScores, summarizeZ, runReport, realRates, shiftToMeet, matchVerdict, SLOPE_FROM, FEW_CASES };
