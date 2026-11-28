@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640" font-family="Helvetica, Arial, sans-serif">
+<rect width="960" height="640" fill="#fcfcfb"/>
+<text x="16" y="24" font-size="14" font-weight="600" fill="#0b0b0b">A. A test curve and England</text>
+<text x="16" y="42" font-size="12" fill="#52514e">England x 1000, with 80-84 doubled (x 2000)</text>
+<line x1="50" y1="252" x2="464" y2="252" stroke="#c9c7bf"/>
+<text x="50" y="267" font-size="10" fill="#52514e" text-anchor="middle">40</text>
+<text x="172.55888314319571" y="267" font-size="10" fill="#52514e" text-anchor="middle">50</text>
+<text x="272.69678200692533" y="267" font-size="10" fill="#52514e" text-anchor="middle">60</text>
+<text x="357.36216912712274" y="267" font-size="10" fill="#52514e" text-anchor="middle">70</text>
+<text x="430.7026633884723" y="267" font-size="10" fill="#52514e" text-anchor="middle">80</text>
+<text x="257" y="292" font-size="11" fill="#52514e" text-anchor="middle">age (log scale)</text>
+<text x="16" y="157" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(-90 16 157)">ln rate</text>
+<polyline points="83.29733661152747,246.07909932420012 144.38666469525424,232.57563117281362 199.3562877455755,220.85192269249745 249.32143111978323,209.51060455152313 295.11776628639166,199.3753224548715 337.38768263230384,192.56285212530088 376.6356499817586,186.70649897838814 413.26507675973704,182.18191832343655 447.6036228670213,180.43137194927914" fill="none" stroke="#9a988f" stroke-width="2"/>
+<circle cx="83.29733661152747" cy="246.07909932420012" r="3.8" fill="#9a988f" stroke="#fff"/>
+<circle cx="144.38666469525424" cy="232.57563117281362" r="3.8" fill="#9a988f" stroke="#fff"/>
+<circle cx="199.3562877455755" cy="220.85192269249745" r="3.8" fill="#9a988f" stroke="#fff"/>
+<circle cx="249.32143111978323" cy="209.51060455152313" r="3.8" fill="#9a988f" stroke="#fff"/>
+<circle cx="295.11776628639166" cy="199.3753224548715" r="3.8" fill="#9a988f" stroke="#fff"/>
+<circle cx="337.38768263230384" cy="192.56285212530088" r="3.8" fill="#9a988f" stroke="#fff"/>
+<circle cx="376.6356499817586" cy="186.70649897838814" r="3.8" fill="#9a988f" stroke="#fff"/>
+<circle cx="413.26507675973704" cy="182.18191832343655" r="3.8" fill="#9a988f" stroke="#fff"/>
+<circle cx="447.6036228670213" cy="180.43137194927914" r="3.8" fill="#9a988f" stroke="#fff"/>
+<text x="441.6036228670213" y="196.43137194927914" font-size="11" fill="#9a988f" text-anchor="end">England</text>
+<polyline points="83.29733661152747,143.82876707523624 144.38666469525424,130.32529892384974 199.3562877455755,118.60159044353361 249.32143111978323,107.26027230255929 295.11776628639166,97.12499020590764 337.38768263230384,90.312519876337 376.6356499817586,84.45616672942428 413.26507675973704,79.93158607447268 447.6036228670213,67.92090067579988" fill="none" stroke="#2a6fdb" stroke-width="2"/>
+<circle cx="83.29733661152747" cy="143.82876707523624" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<circle cx="144.38666469525424" cy="130.32529892384974" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<circle cx="199.3562877455755" cy="118.60159044353361" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<circle cx="249.32143111978323" cy="107.26027230255929" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<circle cx="295.11776628639166" cy="97.12499020590764" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<circle cx="337.38768263230384" cy="90.312519876337" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<circle cx="376.6356499817586" cy="84.45616672942428" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<circle cx="413.26507675973704" cy="79.93158607447268" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<circle cx="447.6036228670213" cy="67.92090067579988" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<text x="441.6036228670213" y="57.920900675799885" font-size="11" fill="#2a6fdb" text-anchor="end">test curve</text>
+<line x1="295.11776628639166" y1="199.3753224548715" x2="295.11776628639166" y2="97.12499020590764" stroke="#d9822b" stroke-dasharray="3 3"/>
+<text x="289.11776628639166" y="142.2501563303896" font-size="11" fill="#d9822b" text-anchor="end">gap = ln 1000 = 6.91</text>
+<text x="289.11776628639166" y="157.2501563303896" font-size="11" fill="#d9822b" text-anchor="end">(80-84: ln 2000 = 7.60)</text>
+<text x="496" y="24" font-size="14" font-weight="600" fill="#0b0b0b">B. Slide it down by the average gap</text>
+<text x="496" y="42" font-size="12" fill="#52514e">average gap = ln 1000 + (ln 2) / 9 = 6.985</text>
+<line x1="530" y1="252" x2="944" y2="252" stroke="#c9c7bf"/>
+<text x="530" y="267" font-size="10" fill="#52514e" text-anchor="middle">40</text>
+<text x="652.5588831431958" y="267" font-size="10" fill="#52514e" text-anchor="middle">50</text>
+<text x="752.6967820069253" y="267" font-size="10" fill="#52514e" text-anchor="middle">60</text>
+<text x="837.3621691271228" y="267" font-size="10" fill="#52514e" text-anchor="middle">70</text>
+<text x="910.7026633884723" y="267" font-size="10" fill="#52514e" text-anchor="middle">80</text>
+<text x="737" y="292" font-size="11" fill="#52514e" text-anchor="middle">age (log scale)</text>
+<text x="496" y="157" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(-90 496 157)">ln rate</text>
+<polyline points="563.2973366115275,236.7113487976924 624.3866646952542,207.47295947361272 679.3562877455755,182.08819542436345 729.3214311197833,157.53140219639505 775.1177662863917,135.58597895186006 817.3876826323038,120.8352750940311 856.6356499817587,108.15480431355587 893.265076759737,98.35795440547572 927.6036228670213,94.56758323240683" fill="none" stroke="#9a988f" stroke-width="2"/>
+<circle cx="563.2973366115275" cy="236.7113487976924" r="3.8" fill="#9a988f" stroke="#fff"/>
+<circle cx="624.3866646952542" cy="207.47295947361272" r="3.8" fill="#9a988f" stroke="#fff"/>
+<circle cx="679.3562877455755" cy="182.08819542436345" r="3.8" fill="#9a988f" stroke="#fff"/>
+<circle cx="729.3214311197833" cy="157.53140219639505" r="3.8" fill="#9a988f" stroke="#fff"/>
+<circle cx="775.1177662863917" cy="135.58597895186006" r="3.8" fill="#9a988f" stroke="#fff"/>
+<circle cx="817.3876826323038" cy="120.8352750940311" r="3.8" fill="#9a988f" stroke="#fff"/>
+<circle cx="856.6356499817587" cy="108.15480431355587" r="3.8" fill="#9a988f" stroke="#fff"/>
+<circle cx="893.265076759737" cy="98.35795440547572" r="3.8" fill="#9a988f" stroke="#fff"/>
+<circle cx="927.6036228670213" cy="94.56758323240683" r="3.8" fill="#9a988f" stroke="#fff"/>
+<text x="921.6036228670213" y="110.56758323240683" font-size="11" fill="#9a988f" text-anchor="end">England</text>
+<polyline points="563.2973366115275,239.17976765913517 624.3866646952542,209.94137833505545 679.3562877455755,184.55661428580623 729.3214311197833,159.99982105783778 775.1177662863917,138.05439781330278 817.3876826323038,123.30369395547383 856.6356499817587,110.62322317499863 893.265076759737,100.82637326691847 927.6036228670213,74.82023234086485" fill="none" stroke="#2a6fdb" stroke-width="2" stroke-dasharray="5 3"/>
+<circle cx="563.2973366115275" cy="239.17976765913517" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<circle cx="624.3866646952542" cy="209.94137833505545" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<circle cx="679.3562877455755" cy="184.55661428580623" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<circle cx="729.3214311197833" cy="159.99982105783778" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<circle cx="775.1177662863917" cy="138.05439781330278" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<circle cx="817.3876826323038" cy="123.30369395547383" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<circle cx="856.6356499817587" cy="110.62322317499863" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<circle cx="893.265076759737" cy="100.82637326691847" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<circle cx="927.6036228670213" cy="74.82023234086485" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<text x="921.6036228670213" y="62.82023234086485" font-size="11" fill="#2a6fdb" text-anchor="end">slid test curve</text>
+<line x1="935.6036228670213" y1="94.56758323240683" x2="935.6036228670213" y2="74.82023234086485" stroke="#d9822b" stroke-width="2"/>
+<text x="931.6036228670213" y="202" font-size="11" fill="#d9822b" text-anchor="end">80-84 (orange bar, top right) sticks up: +0.616</text>
+<text x="679.3562877455755" y="212.08819542436345" font-size="11" fill="#d9822b">other 8 sit just below: -0.077 each</text>
+<text x="16" y="344" font-size="14" font-weight="600" fill="#0b0b0b">C. Square what's left, then average</text>
+<text x="16" y="362" font-size="12" fill="#52514e">8 x 0.077² + 0.616² = 0.047 + 0.380 = 0.427;  / 9 groups = 0.0475</text>
+<rect x="60" y="569.1875" width="34" height="2.8125000000000164" fill="#2a6fdb"/>
+<text x="77" y="564.1875" font-size="10" fill="#52514e" text-anchor="middle">0.006</text>
+<text x="77" y="586" font-size="10" fill="#52514e" text-anchor="middle">40</text>
+<rect x="105" y="569.1875" width="34" height="2.8124999999999516" fill="#2a6fdb"/>
+<text x="122" y="564.1875" font-size="10" fill="#52514e" text-anchor="middle">0.006</text>
+<text x="122" y="586" font-size="10" fill="#52514e" text-anchor="middle">45</text>
+<rect x="150" y="569.1875" width="34" height="2.8125000000000164" fill="#2a6fdb"/>
+<text x="167" y="564.1875" font-size="10" fill="#52514e" text-anchor="middle">0.006</text>
+<text x="167" y="586" font-size="10" fill="#52514e" text-anchor="middle">50</text>
+<rect x="195" y="569.1875" width="34" height="2.8124999999999516" fill="#2a6fdb"/>
+<text x="212" y="564.1875" font-size="10" fill="#52514e" text-anchor="middle">0.006</text>
+<text x="212" y="586" font-size="10" fill="#52514e" text-anchor="middle">55</text>
+<rect x="240" y="569.1875" width="34" height="2.8125000000000164" fill="#2a6fdb"/>
+<text x="257" y="564.1875" font-size="10" fill="#52514e" text-anchor="middle">0.006</text>
+<text x="257" y="586" font-size="10" fill="#52514e" text-anchor="middle">60</text>
+<rect x="285" y="569.1875" width="34" height="2.8124999999999516" fill="#2a6fdb"/>
+<text x="302" y="564.1875" font-size="10" fill="#52514e" text-anchor="middle">0.006</text>
+<text x="302" y="586" font-size="10" fill="#52514e" text-anchor="middle">65</text>
+<rect x="330" y="569.1875" width="34" height="2.8125000000000164" fill="#2a6fdb"/>
+<text x="347" y="564.1875" font-size="10" fill="#52514e" text-anchor="middle">0.006</text>
+<text x="347" y="586" font-size="10" fill="#52514e" text-anchor="middle">70</text>
+<rect x="375" y="569.1875" width="34" height="2.8125000000000164" fill="#2a6fdb"/>
+<text x="392" y="564.1875" font-size="10" fill="#52514e" text-anchor="middle">0.006</text>
+<text x="392" y="586" font-size="10" fill="#52514e" text-anchor="middle">75</text>
+<rect x="420" y="392" width="34" height="180" fill="#d9822b"/>
+<text x="437" y="387" font-size="10" fill="#52514e" text-anchor="middle">0.380</text>
+<text x="437" y="586" font-size="10" fill="#52514e" text-anchor="middle">80</text>
+<line x1="50" y1="572" x2="464" y2="572" stroke="#c9c7bf"/>
+<line x1="50" y1="549.5" x2="464" y2="549.5" stroke="#0b0b0b" stroke-dasharray="4 3"/>
+<text x="54" y="544.5" font-size="11" fill="#0b0b0b">average = shapeGap = 8 (ln 2)² / 81 = 0.0475</text>
+<text x="257" y="612" font-size="11" fill="#52514e" text-anchor="middle">age group (squared gap after sliding)</text>
+<text x="496" y="344" font-size="14" font-weight="600" fill="#0b0b0b">D. Why (b) is not the pass line</text>
+<text x="496" y="362" font-size="12" fill="#52514e">straight r = 8, no carcinogen: shapeGap 0.035 (small), but no bend</text>
+<line x1="530" y1="572" x2="944" y2="572" stroke="#c9c7bf"/>
+<text x="530" y="587" font-size="10" fill="#52514e" text-anchor="middle">40</text>
+<text x="652.5588831431958" y="587" font-size="10" fill="#52514e" text-anchor="middle">50</text>
+<text x="752.6967820069253" y="587" font-size="10" fill="#52514e" text-anchor="middle">60</text>
+<text x="837.3621691271228" y="587" font-size="10" fill="#52514e" text-anchor="middle">70</text>
+<text x="910.7026633884723" y="587" font-size="10" fill="#52514e" text-anchor="middle">80</text>
+<text x="737" y="612" font-size="11" fill="#52514e" text-anchor="middle">age (log scale)</text>
+<text x="496" y="477" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(-90 496 477)">ln rate</text>
+<polyline points="563.2973366115275,558.5472490984097 624.3866646952542,527.8663099482828 679.3562877455755,501.2291244144706 729.3214311197833,475.46075973478384 775.1177662863917,452.4326035758928 817.3876826323038,436.9541364665273 856.6356499817587,423.6480426151018 893.265076759737,413.3678403590497 927.6036228670213,409.3904616454573" fill="none" stroke="#9a988f" stroke-width="2"/>
+<circle cx="563.2973366115275" cy="558.5472490984097" r="3.8" fill="#9a988f" stroke="#fff"/>
+<circle cx="624.3866646952542" cy="527.8663099482828" r="3.8" fill="#9a988f" stroke="#fff"/>
+<circle cx="679.3562877455755" cy="501.2291244144706" r="3.8" fill="#9a988f" stroke="#fff"/>
+<circle cx="729.3214311197833" cy="475.46075973478384" r="3.8" fill="#9a988f" stroke="#fff"/>
+<circle cx="775.1177662863917" cy="452.4326035758928" r="3.8" fill="#9a988f" stroke="#fff"/>
+<circle cx="817.3876826323038" cy="436.9541364665273" r="3.8" fill="#9a988f" stroke="#fff"/>
+<circle cx="856.6356499817587" cy="423.6480426151018" r="3.8" fill="#9a988f" stroke="#fff"/>
+<circle cx="893.265076759737" cy="413.3678403590497" r="3.8" fill="#9a988f" stroke="#fff"/>
+<circle cx="927.6036228670213" cy="409.3904616454573" r="3.8" fill="#9a988f" stroke="#fff"/>
+<text x="921.6036228670213" y="451.3904616454573" font-size="11" fill="#9a988f" text-anchor="end">England (after slope 1.89)</text>
+<polyline points="563.2973366115275,554.4583564773039 624.3866646952542,527.0266130385737 679.3562877455755,502.6184581860686 729.3214311197833,480.6509630707483 775.1177662863917,460.694681596682 817.3876826323038,442.4241894135948 856.6356499817587,425.58703833941996 893.265076759737,409.9834768339945 927.6036228670213,395.4527509015904" fill="none" stroke="#2a6fdb" stroke-width="2" stroke-dasharray="5 3"/>
+<circle cx="563.2973366115275" cy="554.4583564773039" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<circle cx="624.3866646952542" cy="527.0266130385737" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<circle cx="679.3562877455755" cy="502.6184581860686" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<circle cx="729.3214311197833" cy="480.6509630707483" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<circle cx="775.1177662863917" cy="460.694681596682" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<circle cx="817.3876826323038" cy="442.4241894135948" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<circle cx="856.6356499817587" cy="425.58703833941996" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<circle cx="893.265076759737" cy="409.9834768339945" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<circle cx="927.6036228670213" cy="395.4527509015904" r="3.8" fill="#2a6fdb" stroke="#fff"/>
+<text x="921.6036228670213" y="383.4527509015904" font-size="11" fill="#2a6fdb" text-anchor="end">r = 8 slid (after slope 6.91)</text>
+</svg>

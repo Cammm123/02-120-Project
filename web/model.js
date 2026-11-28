@@ -75,16 +75,37 @@ function hitChance(age, nextHit, p, carcinogen) {
 const YEARS = 85;
 
 /**
+ * table[age][j] = the chance a cell with j hits gains hit #(j + 1) at that
+ * age, from hitChance, for ages 0 ... 84 and j = 0 ... r - 1 (spec.txt V2.1).
+ * Built once per run: the simulation looks chances up instead of calling
+ * hitChance (and its checks) for every cell every year. hitChance checks
+ * the carcinogen.
+ */
+function chanceTable(r, p, carcinogen) {
+  const table = [];
+  for (let age = 0; age < YEARS; age++) {
+    const row = [];
+    for (let j = 0; j < r; j++) row.push(hitChance(age, j + 1, p, carcinogen));
+    table.push(row);
+  }
+  return table;
+}
+
+/**
  * One person: N cells, all starting with 0 hits. Each year of age
  * (0 ... 84), every cell takes one stepCell, in order. The moment any cell
  * reaches r hits, return that age (cancer); the rest of that year is skipped.
  * No cell reaches r by the end of age 84 -> return null.
+ * v2: optional chances = chanceTable(r, p, carcinogen); left out = v1.
  */
-function simulatePerson(N, r, p, rand) {
+function simulatePerson(N, r, p, rand, chances = null) {
   const cells = new Array(N).fill(0); // hits in each cell
   for (let age = 0; age < YEARS; age++) {
+    const row = chances === null ? null : chances[age];
     for (let i = 0; i < N; i++) {
-      cells[i] = stepCell(cells[i], r, p, rand);
+      // v2: with a chance table, a cell with j hits uses row[j]; one draw per
+      // cell per year either way, so no random number ever shifts (V2.2).
+      cells[i] = stepCell(cells[i], r, row === null ? p : row[cells[i]], rand);
       if (cells[i] === r) return age;
     }
   }
@@ -97,16 +118,18 @@ function simulatePerson(N, r, p, rand) {
  * different random numbers but the whole run can be repeated exactly.
  * Returns a table: [{ person: 0, ageAtCancer: 61 }, { person: 1, ageAtCancer: null }, ...]
  * Checks its inputs here (stepCell and simulatePerson don't, for speed).
+ * v2: optional carcinogen { hit, start, stop, m }; left out or null = v1.
  */
-function simulatePopulation(M, N, r, p, seed) {
+function simulatePopulation(M, N, r, p, seed, carcinogen = null) {
   if (!Number.isInteger(M) || M < 1) throw new Error(`M (people) must be a whole number >= 1, got ${M}`);
   if (!Number.isInteger(N) || N < 1) throw new Error(`N (cells) must be a whole number >= 1, got ${N}`);
   if (!Number.isInteger(r) || r < 1) throw new Error(`r (hits) must be a whole number >= 1, got ${r}`);
   if (typeof p !== "number" || !(p >= 0 && p <= 1)) throw new Error(`p must be a number from 0 to 1, got ${p}`);
   const rand = makeRng(seed); // also checks the seed
+  const chances = carcinogen === null ? null : chanceTable(r, p, carcinogen); // v2; checks the carcinogen
   const table = [];
   for (let person = 0; person < M; person++) {
-    table.push({ person, ageAtCancer: simulatePerson(N, r, p, rand) });
+    table.push({ person, ageAtCancer: simulatePerson(N, r, p, rand, chances) });
   }
   return table;
 }
@@ -466,9 +489,9 @@ function fitOrProblem(ages, rates, which) {
  *   exactFitProblem, zSummary }; a fit is null when there is no slope, and
  *   its problem says why. Input checks are done by simulatePopulation.
  */
-function runReport(M, N, r, p, seed) {
-  const simulated = ageGroupRates(simulatePopulation(M, N, r, p, seed));
-  const expected = expectedRates(N, r, p);
+function runReport(M, N, r, p, seed, carcinogen = null) {
+  const simulated = ageGroupRates(simulatePopulation(M, N, r, p, seed, carcinogen));
+  const expected = expectedRates(N, r, p, carcinogen); // both sides get the carcinogen
   const groups = zScores(simulated, expected, M).map((g, i) => {
     let leftOutReason = null;
     if (g.start < SLOPE_FROM) leftOutReason = "under 25";
@@ -481,7 +504,7 @@ function runReport(M, N, r, p, seed) {
   const sim = fitOrProblem(middleAges, slopeGroups.map((g) => g.simulatedRate), "simulated");
   const exact = fitOrProblem(middleAges, slopeGroups.map((g) => g.expectedRate), "expected");
   return {
-    settings: { M, N, r, p, seed },
+    settings: { M, N, r, p, seed, carcinogen },
     groups,
     simulatedFit: sim.fit,
     simulatedFitProblem: sim.problem,
@@ -536,4 +559,94 @@ function matchVerdict(zSummary) {
   return { passLine, matches: zSummary.sumZ2 <= passLine };
 }
 
-if (typeof module !== "undefined") module.exports = { makeRng, stepCell, hitChance, stepYear, cellDoneChances, cellNotDoneLogs, YEARS, simulatePerson, simulatePopulation, ageGroupRates, fitLine, logLogFit, cellDoneChance, logCellNotDone, expectedRates, zScores, summarizeZ, runReport, realRates, shiftToMeet, matchVerdict, SLOPE_FROM, FEW_CASES };
+/**
+ * The bend's two slopes for any curve (spec.txt V2.5). groups = 17 age
+ * groups [{ start, rate }, ...] (start 0, 5, ..., 80), as from expectedRates
+ * or realRates; middle age = start + 2.5 (MODEL item 6).
+ *   before = log-log slope over 40-44 ... 60-64
+ *   after  = log-log slope over 75-79 ... 80-84
+ * A window with fewer than 2 groups that have cases can't be fitted: null.
+ */
+function bendSlopes(groups) {
+  const slopeOver = (from, to) => {
+    const g = groups.filter((x) => x.start >= from && x.start <= to);
+    try {
+      return logLogFit(g.map((x) => x.start + 2.5), g.map((x) => x.rate)).slope;
+    } catch (e) {
+      if (e.message.startsWith("need at least 2 points")) return null; // too few groups with cases
+      throw e; // anything else (e.g. a negative rate) is a real problem
+    }
+  };
+  return { before: slopeOver(40, 60), after: slopeOver(75, 80) };
+}
+
+/**
+ * Score (b), the whole-curve shape gap (spec.txt V2.6): reported next to the
+ * pass line, never used as one (it rates the straight r = 8 curve 0.035).
+ * Over the 9 groups 40-44 ... 80-84 of groups and englandGroups:
+ *   d = ln(rate) - ln(England's rate); slide by the mean of d (height
+ *   doesn't count); return the mean of (d - mean d)^2. 0 = the same shape.
+ * Any rate 0 or null in 40-84 (no log): returns null.
+ */
+function shapeGap(groups, englandGroups) {
+  const d = [];
+  for (let start = 40; start <= 80; start += 5) {
+    const ours = groups.find((g) => g.start === start);
+    const eng = englandGroups.find((g) => g.start === start);
+    if (!ours || !eng || !(ours.rate > 0) || !(eng.rate > 0)) return null;
+    d.push(Math.log(ours.rate) - Math.log(eng.rate));
+  }
+  const mean = d.reduce((sum, x) => sum + x, 0) / d.length;
+  return d.reduce((sum, x) => sum + (x - mean) ** 2, 0) / d.length;
+}
+
+/** England lung cancer, men (CI5, 2013-17): the bend's two slopes (spec.txt V2.5). */
+const ENGLAND_BEND = { before: 8.17, after: 1.89 };
+
+/**
+ * The v2 pass line (spec.txt V2.6, decided 2026-11-25). before = slope over
+ * 40-44 ... 60-64, after = slope over 75-79 ... 80-84.
+ *   score = (before - 8.17)^2 + (after - 1.89)^2   (0 = England exactly)
+ *   passes = BOTH slopes within +-1 of England's, the edge included.
+ * The edge gets a 1e-9 margin: 2.89 - 1.89 is 1.0000000000000002 on a
+ * computer. A slope that couldn't be measured (null) never passes.
+ */
+function scoreBend(before, after) {
+  if (typeof before !== "number" || typeof after !== "number") return { score: null, passes: false };
+  const gapBefore = before - ENGLAND_BEND.before;
+  const gapAfter = after - ENGLAND_BEND.after;
+  const within = (gap) => Math.abs(gap) <= 1 + 1e-9;
+  return { score: gapBefore ** 2 + gapAfter ** 2, passes: within(gapBefore) && within(gapAfter) };
+}
+
+/**
+ * The v2 sweep (spec.txt V2.7). grid = { r: [...], start: [...], stop: [...],
+ * m: [...] }. For every r, every hit 1 ... r, every start/stop pair with
+ * stop > start, and every m: the exact rates with that carcinogen
+ * (expectedRates), the bend's two slopes (bendSlopes), the pass line
+ * (scoreBend) and the whole-curve shape gap against englandGroups (shapeGap).
+ * Returns one row per setting:
+ *   { r, hit, start, stop, m, before, after, score, passes, shape }
+ * An impossible m (m < 1 or m x p > 1) throws (hitChance): a bad grid is a bug.
+ */
+function runSweep(grid, N, p, englandGroups) {
+  const rows = [];
+  for (const r of grid.r) {
+    for (let hit = 1; hit <= r; hit++) {
+      for (const start of grid.start) {
+        for (const stop of grid.stop) {
+          if (!(stop > start)) continue; // no exposure years: not a setting
+          for (const m of grid.m) {
+            const groups = expectedRates(N, r, p, { hit, start, stop, m });
+            const { before, after } = bendSlopes(groups);
+            const { score, passes } = scoreBend(before, after);
+            rows.push({ r, hit, start, stop, m, before, after, score, passes, shape: shapeGap(groups, englandGroups) });
+          }
+        }
+      }
+    }
+  }
+  return rows;
+}
+
+if (typeof module !== "undefined") module.exports = { makeRng, stepCell, hitChance, chanceTable, stepYear, cellDoneChances, cellNotDoneLogs, YEARS, simulatePerson, simulatePopulation, ageGroupRates, fitLine, logLogFit, cellDoneChance, logCellNotDone, expectedRates, zScores, summarizeZ, runReport, realRates, shiftToMeet, matchVerdict, bendSlopes, shapeGap, ENGLAND_BEND, scoreBend, runSweep, SLOPE_FROM, FEW_CASES };

@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="470" viewBox="0 0 980 470" font-family="Helvetica, Arial, sans-serif">
+<rect width="980" height="470" fill="#fcfcfb"/>
+<text x="20" y="28" font-size="17" font-weight="600" fill="#0b0b0b">Can a carcinogen bend the curve like England's lung cancer? r = 9, stand-in p = 0.005</text>
+<text x="20" y="48" font-size="12" fill="#52514e">Exact curves (no simulation noise), each slid up or down to England's height: only the shape is compared.</text>
+<rect x="60" y="70" width="380.0216596165143" height="344" fill="#2a6fdb" opacity="0.05"/>
+<rect x="552.0310203830227" y="70" width="97.96897961697732" height="344" fill="#d9822b" opacity="0.08"/>
+<text x="265.3604493399797" y="84" font-size="11" fill="#2a6fdb" text-anchor="middle">"before": 40-64</text>
+<text x="602.5472739111078" y="84" font-size="11" fill="#d9822b" text-anchor="middle">"after": 75-84</text>
+<line x1="60" y1="414" x2="650" y2="414" stroke="#c9c7bf"/>
+<text x="60" y="430" font-size="11" fill="#52514e" text-anchor="middle">40</text>
+<text x="234.66121027653494" y="430" font-size="11" fill="#52514e" text-anchor="middle">50</text>
+<text x="377.36981010648776" y="430" font-size="11" fill="#52514e" text-anchor="middle">60</text>
+<text x="498.0282120410686" y="430" font-size="11" fill="#52514e" text-anchor="middle">70</text>
+<text x="602.5472739111078" y="430" font-size="11" fill="#52514e" text-anchor="middle">80</text>
+<text x="355" y="456" font-size="12" fill="#52514e" text-anchor="middle">age (log scale)</text>
+<text x="22" y="242" font-size="12" fill="#52514e" text-anchor="middle" transform="rotate(-90 22 242)">cancer rate (log scale, shape only)</text>
+<polyline points="107.45272608889181,366.60422019892536 194.51239654637683,322.11097503145066 272.8507482364481,283.4819480408437 344.0571119822998,246.1128778944542 409.32242055307023,212.71763556764967 469.5621564083557,190.27089009666406 525.4952499740039,170.97450242560888 577.6966069764368,156.06623781507585 626.6331823467211,150.29827597525616" fill="none" stroke="#9a988f" stroke-width="5"/>
+<circle cx="107.45272608889181" cy="366.60422019892536" r="5" fill="#9a988f"/>
+<circle cx="194.51239654637683" cy="322.11097503145066" r="5" fill="#9a988f"/>
+<circle cx="272.8507482364481" cy="283.4819480408437" r="5" fill="#9a988f"/>
+<circle cx="344.0571119822998" cy="246.1128778944542" r="5" fill="#9a988f"/>
+<circle cx="409.32242055307023" cy="212.71763556764967" r="5" fill="#9a988f"/>
+<circle cx="469.5621564083557" cy="190.27089009666406" r="5" fill="#9a988f"/>
+<circle cx="525.4952499740039" cy="170.97450242560888" r="5" fill="#9a988f"/>
+<circle cx="577.6966069764368" cy="156.06623781507585" r="5" fill="#9a988f"/>
+<circle cx="626.6331823467211" cy="150.29827597525616" r="5" fill="#9a988f"/>
+<polyline points="107.45272608889181,366.805088682707 194.51239654637683,321.6648294791147 272.8507482364481,281.6357164803156 344.0571119822998,245.71613482976684 409.32242055307023,213.1731559487033 469.5621564083557,183.4534977182799 525.4952499740039,166.4424391632439 577.6966069764368,162.91110962289235 626.6331823467211,156.83559112090535" fill="none" stroke="#2a6fdb" stroke-width="2.2"/>
+<circle cx="107.45272608889181" cy="366.805088682707" r="3" fill="#2a6fdb"/>
+<circle cx="194.51239654637683" cy="321.6648294791147" r="3" fill="#2a6fdb"/>
+<circle cx="272.8507482364481" cy="281.6357164803156" r="3" fill="#2a6fdb"/>
+<circle cx="344.0571119822998" cy="245.71613482976684" r="3" fill="#2a6fdb"/>
+<circle cx="409.32242055307023" cy="213.1731559487033" r="3" fill="#2a6fdb"/>
+<circle cx="469.5621564083557" cy="183.4534977182799" r="3" fill="#2a6fdb"/>
+<circle cx="525.4952499740039" cy="166.4424391632439" r="3" fill="#2a6fdb"/>
+<circle cx="577.6966069764368" cy="162.91110962289235" r="3" fill="#2a6fdb"/>
+<circle cx="626.6331823467211" cy="156.83559112090535" r="3" fill="#2a6fdb"/>
+<polyline points="107.45272608889181,381.06338280737475 194.51239654637683,334.87654750798026 272.8507482364481,293.8105173480135 344.0571119822998,256.86931048948327 409.32242055307023,223.32125024374727 469.5621564083557,192.6131829480704 525.4952499740039,164.31684332202332 577.6966069764368,138.09393295848372 626.6331823467211,113.67259542075296" fill="none" stroke="#52514e" stroke-width="2.2" stroke-dasharray="6 4"/>
+<circle cx="107.45272608889181" cy="381.06338280737475" r="3" fill="#52514e"/>
+<circle cx="194.51239654637683" cy="334.87654750798026" r="3" fill="#52514e"/>
+<circle cx="272.8507482364481" cy="293.8105173480135" r="3" fill="#52514e"/>
+<circle cx="344.0571119822998" cy="256.86931048948327" r="3" fill="#52514e"/>
+<circle cx="409.32242055307023" cy="223.32125024374727" r="3" fill="#52514e"/>
+<circle cx="469.5621564083557" cy="192.6131829480704" r="3" fill="#52514e"/>
+<circle cx="525.4952499740039" cy="164.31684332202332" r="3" fill="#52514e"/>
+<circle cx="577.6966069764368" cy="138.09393295848372" r="3" fill="#52514e"/>
+<circle cx="626.6331823467211" cy="113.67259542075296" r="3" fill="#52514e"/>
+<polyline points="107.45272608889181,399.36819861235523 194.51239654637683,353.1813633129606 272.8507482364481,312.11533315299386 344.0571119822998,275.17412629446386 409.32242055307023,241.6260660487276 469.5621564083557,210.9179987530509 525.4952499740039,130.9388400523209 577.6966069764368,90.68383543141107 626.6331823467211,84.63180138764473" fill="none" stroke="#d9822b" stroke-width="2.2"/>
+<circle cx="107.45272608889181" cy="399.36819861235523" r="3" fill="#d9822b"/>
+<circle cx="194.51239654637683" cy="353.1813633129606" r="3" fill="#d9822b"/>
+<circle cx="272.8507482364481" cy="312.11533315299386" r="3" fill="#d9822b"/>
+<circle cx="344.0571119822998" cy="275.17412629446386" r="3" fill="#d9822b"/>
+<circle cx="409.32242055307023" cy="241.6260660487276" r="3" fill="#d9822b"/>
+<circle cx="469.5621564083557" cy="210.9179987530509" r="3" fill="#d9822b"/>
+<circle cx="525.4952499740039" cy="130.9388400523209" r="3" fill="#d9822b"/>
+<circle cx="577.6966069764368" cy="90.68383543141107" r="3" fill="#d9822b"/>
+<circle cx="626.6331823467211" cy="84.63180138764473" r="3" fill="#d9822b"/>
+<line x1="674" y1="74" x2="702" y2="74" stroke="#9a988f" stroke-width="5"/>
+<text x="710" y="78" font-size="12.5" font-weight="600" fill="#0b0b0b">England (CI5 2013-17)</text>
+<text x="710" y="96" font-size="11.5" fill="#52514e">before 8.17, after 1.89</text>
+<line x1="674" y1="124" x2="702" y2="124" stroke="#2a6fdb" stroke-width="2.5"/>
+<text x="710" y="128" font-size="12.5" font-weight="600" fill="#0b0b0b">best setting: hit #8 x10, ages 20-69</text>
+<text x="710" y="146" font-size="11.5" fill="#52514e">before 8.17, after 1.99</text>
+<text x="710" y="162" font-size="11.5" fill="#52514e">shape gap (b) 0.008</text>
+<text x="710" y="178" font-size="11.5" fill="#2f9e6e">PASSES, and the whole shape matches</text>
+<line x1="674" y1="206" x2="702" y2="206" stroke="#52514e" stroke-width="2.5" stroke-dasharray="6 4"/>
+<text x="710" y="210" font-size="12.5" font-weight="600" fill="#0b0b0b">no carcinogen (straight)</text>
+<text x="710" y="228" font-size="11.5" fill="#52514e">before 8.39, after 8.01</text>
+<text x="710" y="244" font-size="11.5" fill="#52514e">shape gap (b) 0.113</text>
+<text x="710" y="260" font-size="11.5" fill="#52514e">FAILS: no bend</text>
+<line x1="674" y1="288" x2="702" y2="288" stroke="#d9822b" stroke-width="2.5"/>
+<text x="710" y="292" font-size="12.5" font-weight="600" fill="#0b0b0b">spike: hit #8 x10, ages 70-74 only</text>
+<text x="710" y="310" font-size="11.5" fill="#52514e">before 8.39, after 1.98</text>
+<text x="710" y="326" font-size="11.5" fill="#52514e">shape gap (b) 0.708</text>
+<text x="710" y="342" font-size="11.5" fill="#d9822b">PASSES the slopes, but wrong shape</text>
+<text x="674" y="376" font-size="11" fill="#52514e">Pass line: both slopes within +-1</text>
+<text x="674" y="392" font-size="11" fill="#52514e">of England's (spec V2.6).</text>
+</svg>

@@ -25,3 +25,18 @@ table had "nothing about m"; fixed: m sets that year's chance for hit #k).
    slopes 6.85 vs 2.84 differ by ~4 hits, so lung needs r ~ 8).
 Weak spots to retry: plugging in the question's own p (not a remembered one);
 "stand-in p" vs "p-value"; R^2 is about ONE set of points and its own line.
+
+## 2026-11-27
+1. Stepping table with p = 0.2 (retry: own p) + what p is -> partial, then
+   right. Year 1 right (80/20/0); year 2 took 3 tries: 80 x 0.2 slipped to
+   18, then numbers adjusted to total 100 (62/33/5) instead of computed;
+   final 64/32/4. p: named it after a hint; said "billions vs thousands"
+   (real ~1e8 cells, we simulate 100).
+2. Why the start age barely matters for hit #8 of 9 -> mostly right ("energy"
+   -> time and chance: only cells with 7 hits can be helped); earliest age
+   waiting for hit #8 = 7, right.
+3. Seeded generator -> partial, then right (first example, hitChance tests,
+   uses no random numbers; fixed: carcinogen off = v1 needs the same people).
+Weak spots to retry: arithmetic on paper (check each column, don't force the
+total to 100); real vs simulated cell counts (1e8 vs 100); which tests use
+random numbers.

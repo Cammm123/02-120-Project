@@ -3,6 +3,7 @@
 // differently written program) rather than copied from model.js output.
 
 const model = require("./model.js");
+const { CI5 } = require("./ci5.js");
 const { makeRng, stepCell, YEARS, simulatePerson, simulatePopulation, ageGroupRates, fitLine, logLogFit, cellDoneChance, expectedRates, zScores, summarizeZ, runReport, realRates, shiftToMeet, matchVerdict } = require("./model.js");
 
 let passed = 0;
@@ -1339,6 +1340,229 @@ console.log("\nexpectedRates with a carcinogen");
   check("carcinogen raises the 60-64 rate", Array.isArray(c) && c[12].rate > v1[12].rate, true);
   // 4. A bad carcinogen is refused (hitChance's check reaches through).
   checkThrows("m = 0.5 refused", () => expectedRates(100, 4, 0.005, { hit: 2, start: 20, stop: 50, m: 0.5 }), "m must be at least 1");
+}
+
+// ---------------------------------------------------------------------------
+// TEST CASE 2, the timing check (spec V2.4, decided 2026-11-25). r = 7, a
+// one-year burst on hit #1 (m = 2) at age 5 vs at age 50; measure the EXTRA
+// chance a cell gets hit #7 during age 60. Rare hits (p = 0.0001).
+// Our yearly model, by hand: hits #2-6 need 5 different years before 60:
+//   burst at 5: C(54, 5) = 3,162,510 ways; at 50: C(9, 5) = 126 ways
+//   ratio = 25,099 (A&D's continuous time gives 5.5^5 = 5,033 instead).
+// ---------------------------------------------------------------------------
+console.log("\ntiming check (Test Case 2)");
+{
+  const p = 0.0001;
+  const hazard60 = (c) => { const q = cellDoneChances_(7, p, c); return q[61] - q[60]; };
+  const cellDoneChances_ = model.cellDoneChances;
+  const base = safe(() => hazard60(null));
+  const burst = (age) => ({ hit: 1, start: age, stop: age + 1, m: 2 });
+  const ratio = safe(() => (hazard60(burst(5)) - base) / (hazard60(burst(50)) - base));
+  checkRelClose("burst at 5 vs 50: extra at 60 is 25,099x (C(54,5)/C(9,5)), within 1%", ratio, 3162510 / 126, 0.01);
+  check("and NOT A&D's 5,033 (within 10%): the yearly step matters (LIMITATIONS 2a)", relClose(ratio, 5.5 ** 5, 0.1), false);
+  check("both extras are positive (a burst adds cancer)", typeof ratio === "number" && ratio > 0, true);
+  console.log(`      (ratio measured: ${typeof ratio === "number" ? ratio.toFixed(0) : ratio})`);
+}
+
+// ---------------------------------------------------------------------------
+// scoreBend(before, after): the V2.6 pass line (decided 2026-11-25).
+// score = (before - 8.17)^2 + (after - 1.89)^2; passes if BOTH slopes are
+// within +-1 of England's (edge included). Rounding: 2.89 - 1.89 is
+// 1.0000000000000002 on a computer, so the edge needs a 1e-9 margin.
+// ---------------------------------------------------------------------------
+console.log("\nscoreBend");
+{
+  const scoreBend = model.scoreBend;
+  const s = (b, a) => safe(() => scoreBend(b, a)) || {};
+  // 1. Ordinary pass: 0.17^2 + 0.61^2 = 0.0289 + 0.3721 = 0.401.
+  checkClose("8.0 / 2.5: score 0.401", s(8.0, 2.5).score, 0.401);
+  check("8.0 / 2.5: passes", s(8.0, 2.5).passes, true);
+  // 2. The straight r = 8 curve: 0.94^2 + 5.02^2 = 0.8836 + 25.2004 = 26.084.
+  checkClose("7.23 / 6.91 (straight r = 8): score 26.084", s(7.23, 6.91).score, 26.084);
+  check("7.23 / 6.91: fails", s(7.23, 6.91).passes, false);
+  // 3. England itself: score 0.
+  checkClose("8.17 / 1.89 (England): score 0", s(8.17, 1.89).score, 0);
+  check("8.17 / 1.89: passes", s(8.17, 1.89).passes, true);
+  // 4. The edges pass (both sides), score 1 + 1 = 2.
+  check("9.17 / 0.89 (upper and lower edge): passes", s(9.17, 0.89).passes, true);
+  check("7.17 / 2.89 (2.89 - 1.89 = 1.0000000000000002): passes", s(7.17, 2.89).passes, true);
+  checkClose("9.17 / 0.89: score 2", s(9.17, 0.89).score, 2);
+  // 5. Just past an edge fails, even with the other slope perfect.
+  check("9.18 / 1.89: before off by 1.01, fails", s(9.18, 1.89).passes, false);
+  check("8.17 / 2.90: after off by 1.01, fails", s(8.17, 2.90).passes, false);
+  // 6. A slope that couldn't be measured (null) can't pass.
+  check("null before: fails", s(null, 1.89).passes, false);
+}
+
+// ---------------------------------------------------------------------------
+// bendSlopes(groups): the bend's two slopes for any curve (spec V2.5).
+// groups = 17 age groups [{ start, rate }, ...] (start 0, 5, ..., 80), as
+// from expectedRates or realRates. Middle age = start + 2.5 (MODEL item 6).
+//   before = log-log slope over 40-44 ... 60-64 (5 groups)
+//   after  = log-log slope over 75-79 ... 80-84 (2 groups)
+// A slope that can't be fitted (fewer than 2 groups with cases) is null.
+// Pictures: output/learn/12-bend-slopes.svg
+// ---------------------------------------------------------------------------
+console.log("\nbendSlopes");
+{
+  const bendSlopes = model.bendSlopes;
+  const curve = (rateAt) => Array.from({ length: 17 }, (_, i) => ({ start: 5 * i, rate: rateAt(5 * i + 2.5, 5 * i) }));
+  // 1. A straight line: rate = age^3 has slope 3 everywhere, so before = after = 3.
+  const cube = safe(() => bendSlopes(curve((age) => age ** 3))) || {};
+  checkClose("age^3: before 3", cube.before, 3);
+  checkClose("age^3: after 3", cube.after, 3);
+  // 2. A bend built by hand: age^4 up to 64, then the same rate from 65 on.
+  //    before = 4 (power 4); after = 0 (flat: no rise at all).
+  const bent = safe(() => bendSlopes(curve((age, start) => (start <= 60 ? age ** 4 : 1e7)))) || {};
+  checkClose("hand-built bend: before 4", bent.before, 4);
+  checkClose("hand-built bend: after 0", bent.after, 0);
+  // 3. England (CI5 lung, men), recomputed 2026-11-25: 8.17 and 1.89.
+  //    By hand for after: ln(512/455) / ln(82.5/77.5) = 0.118 / 0.0625 = 1.89.
+  const lungData = CI5.cancers.find((c) => c.name === "Lung");
+  const eng = safe(() => bendSlopes(realRates(lungData.cases, CI5.personYears))) || {};
+  check("England: before 8.17 (2 decimals)", typeof eng.before === "number" ? eng.before.toFixed(2) : eng.before, "8.17");
+  check("England: after 1.89 (2 decimals)", typeof eng.after === "number" ? eng.after.toFixed(2) : eng.after, "1.89");
+  // 4. Only its own groups count: changing 65-69 and 70-74 (in neither window) changes nothing.
+  const gapGroups = safe(() => bendSlopes(curve((age, start) => (start === 65 || start === 70 ? 999 : age ** 3)))) || {};
+  checkClose("65-74 changed: before still 3", gapGroups.before, 3);
+  checkClose("65-74 changed: after still 3", gapGroups.after, 3);
+  // 5. Can't fit: 75-79 has 0 cases, so "after" has 1 point -> null (before still 3).
+  const noCases = safe(() => bendSlopes(curve((age, start) => (start === 75 ? 0 : age ** 3)))) || {};
+  check("75-79 has 0 cases: after is null", noCases.after, null);
+  checkClose("75-79 has 0 cases: before still 3", noCases.before, 3);
+  // 6. Only "too few points" becomes null; a real problem (negative rate) still throws.
+  checkThrows("negative rate still throws", () => bendSlopes(curve((age, start) => (start === 50 ? -1 : age ** 3))), "rate cannot be negative");
+}
+
+// ---------------------------------------------------------------------------
+// shapeGap(groups, englandGroups): score (b), reported next to the pass line
+// (spec V2.6). Over the 9 groups 40-44 ... 80-84:
+//   d = ln(rate) - ln(England's rate) in each group
+//   slide the whole curve by the mean of d (height doesn't count, only shape)
+//   shapeGap = mean of (d - mean d)^2         (0 = the same shape exactly)
+// Any group 40-84 with rate 0 or null: no log, so shapeGap is null.
+// ---------------------------------------------------------------------------
+console.log("\nshapeGap");
+{
+  const shapeGap = model.shapeGap;
+  const lungData = CI5.cancers.find((c) => c.name === "Lung");
+  const eng = realRates(lungData.cases, CI5.personYears);
+  const scaled = (f) => eng.map((g, i) => ({ ...g, rate: g.rate * f(g.start, i) }));
+  // 1. England against itself: 0.
+  checkClose("England vs itself: 0", safe(() => shapeGap(eng, eng)), 0);
+  // 2. Height doesn't count: England x 1000 has the same shape -> 0.
+  checkClose("England x 1000: 0 (only shape counts)", safe(() => shapeGap(scaled(() => 1000), eng)), 0);
+  // 3. One group off by x2, by hand. d = ln2 in 80-84, 0 in the other 8.
+  //    mean d = ln2/9. Gaps: 8 groups at -ln2/9, one at 8 ln2/9.
+  //    mean of squares = (8 (ln2)^2/81 + 64 (ln2)^2/81) / 9 = 8 (ln2)^2 / 81 = 0.04745
+  checkClose("80-84 doubled: 8 (ln 2)^2 / 81", safe(() => shapeGap(scaled((s) => (s === 80 ? 2 : 1)), eng)), (8 * Math.LN2 ** 2) / 81);
+  // 4. Same, but ALSO x1000 everywhere: still 8 (ln 2)^2 / 81.
+  checkClose("80-84 doubled, all x1000: still 8 (ln 2)^2 / 81", safe(() => shapeGap(scaled((s) => (s === 80 ? 2000 : 1000)), eng)), (8 * Math.LN2 ** 2) / 81);
+  // 5. Groups under 40 don't count: changing 0-39 changes nothing.
+  checkClose("0-39 changed: still 0", safe(() => shapeGap(scaled((s) => (s < 40 ? 7 : 1)), eng)), 0);
+  // 6. The straight r = 8 curve (no carcinogen) scores 0.035: the reason (b)
+  //    is not the pass line (spec V2.6; by a separate program, 2026-11-25).
+  check("straight r = 8 curve: 0.035 (3 decimals)", (() => { const v = safe(() => shapeGap(expectedRates(100, 8, 0.005), eng)); return typeof v === "number" ? v.toFixed(3) : v; })(), "0.035");
+  // 7. A group in 40-84 with no cases: can't take its log -> null.
+  check("rate 0 in 60-64: null", safe(() => shapeGap(scaled((s) => (s === 60 ? 0 : 1)), eng)), null);
+}
+
+// ---------------------------------------------------------------------------
+// runSweep(grid, N, p, englandGroups): the v2 sweep (spec V2.7).
+// grid = { r: [...], start: [...], stop: [...], m: [...] }. For every r, every
+// hit 1 ... r, every start/stop pair with stop > start, and every m: exact
+// rates (expectedRates), bendSlopes, scoreBend, shapeGap. One row each:
+//   { r, hit, start, stop, m, before, after, score, passes, shape }
+// ---------------------------------------------------------------------------
+console.log("\nrunSweep");
+{
+  const runSweep = model.runSweep;
+  const rowsOf = (x) => (Array.isArray(x) ? x : []); // an error message is not a list of rows
+  const lungData = CI5.cancers.find((c) => c.name === "Lung");
+  const eng = realRates(lungData.cases, CI5.personYears);
+  // 1. Counting rows by hand: r 6 and 7 -> 6 + 7 = 13 hits; start {0, 20} x
+  //    stop {20, 40} with stop > start -> (0,20) (0,40) (20,40) = 3 pairs;
+  //    m {2, 5} -> 2. Rows = 13 x 3 x 2 = 78.
+  const small = safe(() => runSweep({ r: [6, 7], start: [0, 20], stop: [20, 40], m: [2, 5] }, 100, 0.005, eng));
+  check("tiny grid: 13 hits x 3 pairs x 2 m = 78 rows", Array.isArray(small) ? small.length : small, 78);
+  check("every row has stop > start", Array.isArray(small) && small.every((x) => x.stop > x.start), true);
+  check("hits run 1 ... r (r = 7 rows include hit 7, none have hit 8)", Array.isArray(small) && small.some((x) => x.r === 7 && x.hit === 7) && !small.some((x) => x.hit > x.r), true);
+  // 2. No valid pairs: start 40, stop 20 -> 0 rows.
+  const none = safe(() => runSweep({ r: [6], start: [40], stop: [20], m: [2] }, 100, 0.005, eng));
+  check("start 40, stop 20 only: 0 rows (a list, not an error)", Array.isArray(none) ? none.length : none, 0);
+  // 3. The preview's best setting, from a separately written program
+  //    (learn-sweep-preview.js, 2026-11-25): r 9, hit 8, ages 20-69, m 10:
+  //    before 8.17, after 1.99, passes.
+  const best = rowsOf(safe(() => runSweep({ r: [9], start: [20], stop: [70], m: [10] }, 100, 0.005, eng))).find((x) => x.hit === 8) || {};
+  check("best preview setting: before 8.17", typeof best.before === "number" ? best.before.toFixed(2) : best.before, "8.17");
+  check("best preview setting: after 1.99", typeof best.after === "number" ? best.after.toFixed(2) : best.after, "1.99");
+  check("best preview setting: passes", best.passes, true);
+  check("best preview setting: shape score is a number", typeof best.shape, "number");
+  // 4. m = 1 is no carcinogen: r = 9 is the straight curve of the V2.7 table
+  //    (before 8.39, after 8.01), so it must FAIL.
+  const off = rowsOf(safe(() => runSweep({ r: [9], start: [20], stop: [70], m: [1] }, 100, 0.005, eng)))[0] || {};
+  check("m = 1 (off), r = 9: after 8.01", typeof off.after === "number" ? off.after.toFixed(2) : off.after, "8.01");
+  check("m = 1 (off), r = 9: fails", off.passes, false);
+  // 5. An impossible grid is a bug, not something to skip: m = 300 at p = 0.005.
+  checkThrows("m = 300 at p = 0.005 refused", () => runSweep({ r: [6], start: [0], stop: [20], m: [300] }, 100, 0.005, eng), "m x p must be at most 1");
+}
+
+// ---------------------------------------------------------------------------
+// chanceTable(r, p, carcinogen): table[age][j] = the chance a cell with j hits
+// gains hit #(j + 1) at that age (hitChance), ages 0 ... 84, j = 0 ... r-1.
+// Built once per run, so the simulation doesn't re-check the carcinogen for
+// every cell every year.
+// ---------------------------------------------------------------------------
+console.log("\nchanceTable");
+{
+  const chanceTable = model.chanceTable;
+  const c = { hit: 2, start: 1, stop: 2, m: 5 }; // hit #2 at age 1 only, 5 x 0.1 = 0.5
+  const t = safe(() => chanceTable(2, 0.1, c)) || [];
+  check("85 ages", t.length, 85);
+  check("age 0: [0.1, 0.1] (not exposed yet)", t[0], [0.1, 0.1]);
+  check("age 1: [0.1, 0.5] (hit #2 sped up: 5 x 0.1)", t[1], [0.1, 0.5]);
+  check("age 2: [0.1, 0.1] (stop 2 not included)", t[2], [0.1, 0.1]);
+  check("no carcinogen: every entry is p", Array.isArray(safe(() => chanceTable(3, 0.005, null))) && chanceTable(3, 0.005, null).every((row) => row.length === 3 && row.every((x) => x === 0.005)), true);
+  checkThrows("m x p over 1 refused", () => chanceTable(2, 0.1, { hit: 1, start: 0, stop: 5, m: 20 }), "m x p must be at most 1");
+}
+
+// ---------------------------------------------------------------------------
+// The carcinogen in the simulation (spec V2.1, V2.2).
+// ---------------------------------------------------------------------------
+console.log("\nsimulation with a carcinogen");
+{
+  // 1. One person, by hand: N = 1, r = 2, p = 0.1, numbers 0.05, 0.3, 0.05.
+  //    age 0: 0.05 < 0.1 -> hit #1.  age 1: 0.3 vs hit #2's chance.
+  //    No carcinogen: 0.3 >= 0.1, miss; age 2: 0.05 < 0.1 -> hit #2 -> cancer at 2.
+  //    Hit #2 at m = 5 during age 1: 0.3 < 0.5 -> hit #2 -> cancer at 1.
+  check("by hand, no carcinogen: cancer at age 2", safe(() => simulatePerson(1, 2, 0.1, fakeRand([0.05, 0.3, 0.05]), null)), 2);
+  check("by hand, hit #2 x5 at age 1: cancer at age 1", safe(() => simulatePerson(1, 2, 0.1, fakeRand([0.05, 0.3]), model.chanceTable(2, 0.1, { hit: 2, start: 1, stop: 2, m: 5 }))), 1);
+  //    Same numbers, but the carcinogen speeds up hit #1 instead: no help at age 1 -> age 2.
+  check("by hand, hit #1 x5 at age 1 (wrong hit): cancer at age 2", safe(() => simulatePerson(1, 2, 0.1, fakeRand([0.05, 0.3, 0.05]), model.chanceTable(2, 0.1, { hit: 1, start: 1, stop: 2, m: 5 }))), 2);
+  // 2. V2.2: carcinogen off = v1 EXACTLY, the same people for seeds 1-5.
+  let sameM1 = true, sameStartStop = true;
+  for (let seed = 1; seed <= 5; seed++) {
+    const v1 = JSON.stringify(simulatePopulation(2000, 100, 4, 0.005, seed));
+    sameM1 = sameM1 && JSON.stringify(safe(() => simulatePopulation(2000, 100, 4, 0.005, seed, { hit: 2, start: 20, stop: 50, m: 1 }))) === v1;
+    sameStartStop = sameStartStop && JSON.stringify(safe(() => simulatePopulation(2000, 100, 4, 0.005, seed, { hit: 2, start: 30, stop: 30, m: 10 }))) === v1;
+  }
+  check("V2.2: m = 1 gives v1's exact people, seeds 1-5 (2,000 people each)", sameM1, true);
+  check("V2.2: start = stop gives v1's exact people, seeds 1-5", sameStartStop, true);
+  // 3. Switched on, same seed: more people get cancer (a carcinogen only adds hits).
+  const cases = (t) => (Array.isArray(t) ? t.filter((x) => x.ageAtCancer !== null).length : -1);
+  const v1Cases = cases(simulatePopulation(2000, 100, 4, 0.005, 1));
+  check("hit #1 x10 at ages 10-39: more cases than v1 (seed 1)", cases(safe(() => simulatePopulation(2000, 100, 4, 0.005, 1, { hit: 1, start: 10, stop: 40, m: 10 }))) > v1Cases, true);
+  // 4. The simulation agrees with the exact answer: z-scores under v1's pass
+  //    line (HAND CHECK 6), with a carcinogen on. 20,000 people, seed 1.
+  const rep = safe(() => runReport(20000, 100, 4, 0.005, 1, { hit: 1, start: 10, stop: 40, m: 10 }));
+  check("runReport keeps the carcinogen in its settings", (rep.settings || {}).carcinogen, { hit: 1, start: 10, stop: 40, m: 10 });
+  //    Guards: BOTH sides must really use the carcinogen, or "matches" could
+  //    pass with neither (two plain v1 curves also match).
+  const v1Rep = runReport(20000, 100, 4, 0.005, 1);
+  const g60 = (r) => ((r.groups || [])[12] || {});
+  check("guard: exact side uses it (60-64 expected rate above v1's)", g60(rep).expectedRate > g60(v1Rep).expectedRate, true);
+  check("guard: simulated side uses it (60-64 simulated rate above v1's)", g60(rep).simulatedRate > g60(v1Rep).simulatedRate, true);
+  check("hit #1 x10 at 10-39, seed 1: simulation matches the exact answer (sum z^2 under the pass line)", (safe(() => matchVerdict(rep.zSummary)) || {}).matches, true);
 }
 
 // ---------------------------------------------------------------------------

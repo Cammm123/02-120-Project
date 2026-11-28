@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1020" height="410" viewBox="0 0 1020 410" font-family="Helvetica, Arial, sans-serif">
+<rect width="1020" height="410" fill="#fcfcfb"/>
+<text x="16" y="26" font-size="14" font-weight="600" fill="#0b0b0b">Test 1: rate = age³ (a straight line)</text>
+<text x="16" y="44" font-size="12" fill="#52514e">same slope everywhere</text>
+<rect x="46" y="74" width="180.34926219088814" height="192" fill="#2a6fdb" opacity="0.07"/>
+<rect x="279.5062469614345" y="74" width="46.4937530385655" height="192" fill="#d9822b" opacity="0.10"/>
+<text x="143.45919629693952" y="66" font-size="11" fill="#2a6fdb" text-anchor="middle">before: 40-64</text>
+<text x="303.480062195102" y="66" font-size="11" fill="#d9822b" text-anchor="middle">after: 75-84</text>
+<line x1="46" y1="266" x2="326" y2="266" stroke="#c9c7bf"/>
+<text x="46" y="282" font-size="10" fill="#52514e" text-anchor="middle">40</text>
+<text x="128.8900658939488" y="282" font-size="10" fill="#52514e" text-anchor="middle">50</text>
+<text x="196.6161810674857" y="282" font-size="10" fill="#52514e" text-anchor="middle">60</text>
+<text x="253.87779554491394" y="282" font-size="10" fill="#52514e" text-anchor="middle">70</text>
+<text x="303.480062195102" y="282" font-size="10" fill="#52514e" text-anchor="middle">80</text>
+<text x="186" y="298" font-size="11" fill="#52514e" text-anchor="middle">age (log scale)</text>
+<text x="14" y="170" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(-90 14 170)">rate (log scale)</text>
+<line x1="55.17244649309891" y1="211.51294678175483" x2="220.58999630115323" y2="161.22126362035294" stroke="#2a6fdb" stroke-width="2.5" stroke-dasharray="6 3"/>
+<line x1="286.86223404592045" y1="141.07260111794992" x2="319.3862013919001" y2="131.18438150150777" stroke="#d9822b" stroke-width="2.5" stroke-dasharray="6 3"/>
+<circle cx="68.51993780489781" cy="207.45492630671174" r="4.5" fill="#2a6fdb" stroke="#fff" stroke-width="1"/>
+<circle cx="109.83639158133138" cy="194.89353844255695" r="4.5" fill="#2a6fdb" stroke="#fff" stroke-width="1"/>
+<circle cx="147.01391441729743" cy="183.59050438503553" r="4.5" fill="#2a6fdb" stroke="#fff" stroke-width="1"/>
+<circle cx="180.80676500854906" cy="173.3165078409695" r="4.5" fill="#2a6fdb" stroke="#fff" stroke-width="1"/>
+<circle cx="211.78013178789774" cy="163.89971530404455" r="4.5" fill="#2a6fdb" stroke="#fff" stroke-width="1"/>
+<circle cx="240.36848100735526" cy="155.2080365630597" r="4.5" fill="#9a988f" stroke="#fff" stroke-width="1"/>
+<circle cx="266.91299998766283" cy="147.13774087932768" r="4.5" fill="#9a988f" stroke="#fff" stroke-width="1"/>
+<circle cx="291.6865253447497" cy="139.60587809031125" r="4.5" fill="#d9822b" stroke="#fff" stroke-width="1"/>
+<circle cx="314.91066280861344" cy="132.5450736932882" r="4.5" fill="#d9822b" stroke="#fff" stroke-width="1"/>
+<text x="16" y="324" font-size="13" fill="#2a6fdb" font-weight="600">before slope = 3.00</text>
+<text x="180" y="324" font-size="13" fill="#d9822b" font-weight="600">after slope = 3.00</text>
+<text x="16" y="344" font-size="12" fill="#0b0b0b">Straight: before = after. No bend.</text>
+<text x="356" y="26" font-size="14" font-weight="600" fill="#0b0b0b">Test 2: a bend built by hand</text>
+<text x="356" y="44" font-size="12" fill="#52514e">age⁴ up to 64, then flat from 65</text>
+<rect x="386" y="74" width="180.3492621908881" height="192" fill="#2a6fdb" opacity="0.07"/>
+<rect x="619.5062469614345" y="74" width="46.4937530385655" height="192" fill="#d9822b" opacity="0.10"/>
+<text x="483.4591962969395" y="66" font-size="11" fill="#2a6fdb" text-anchor="middle">before: 40-64</text>
+<text x="643.4800621951019" y="66" font-size="11" fill="#d9822b" text-anchor="middle">after: 75-84</text>
+<line x1="386" y1="266" x2="666" y2="266" stroke="#c9c7bf"/>
+<text x="386" y="282" font-size="10" fill="#52514e" text-anchor="middle">40</text>
+<text x="468.89006589394876" y="282" font-size="10" fill="#52514e" text-anchor="middle">50</text>
+<text x="536.6161810674857" y="282" font-size="10" fill="#52514e" text-anchor="middle">60</text>
+<text x="593.877795544914" y="282" font-size="10" fill="#52514e" text-anchor="middle">70</text>
+<text x="643.4800621951019" y="282" font-size="10" fill="#52514e" text-anchor="middle">80</text>
+<text x="526" y="298" font-size="11" fill="#52514e" text-anchor="middle">age (log scale)</text>
+<text x="354" y="170" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(-90 354 170)">rate (log scale)</text>
+<line x1="395.1724464930989" y1="204.44750130183564" x2="560.5899963011532" y2="137.39192375329975" stroke="#2a6fdb" stroke-width="2.5" stroke-dasharray="6 3"/>
+<line x1="626.8622340459204" y1="156.87101493384205" x2="659.3862013919002" y2="156.87101493384205" stroke="#d9822b" stroke-width="2.5" stroke-dasharray="6 3"/>
+<circle cx="408.5199378048978" cy="199.03680733511143" r="4.5" fill="#2a6fdb" stroke="#fff" stroke-width="1"/>
+<circle cx="449.8363915813314" cy="182.28829018290514" r="4.5" fill="#2a6fdb" stroke="#fff" stroke-width="1"/>
+<circle cx="487.0139144172974" cy="167.21757810620986" r="4.5" fill="#2a6fdb" stroke="#fff" stroke-width="1"/>
+<circle cx="520.8067650085491" cy="153.51891604745515" r="4.5" fill="#2a6fdb" stroke="#fff" stroke-width="1"/>
+<circle cx="551.7801317878977" cy="140.96319266488857" r="4.5" fill="#2a6fdb" stroke="#fff" stroke-width="1"/>
+<circle cx="580.3684810073553" cy="156.87101493384205" r="4.5" fill="#9a988f" stroke="#fff" stroke-width="1"/>
+<circle cx="606.9129999876628" cy="156.87101493384205" r="4.5" fill="#9a988f" stroke="#fff" stroke-width="1"/>
+<circle cx="631.6865253447497" cy="156.87101493384205" r="4.5" fill="#d9822b" stroke="#fff" stroke-width="1"/>
+<circle cx="654.9106628086134" cy="156.87101493384205" r="4.5" fill="#d9822b" stroke="#fff" stroke-width="1"/>
+<text x="356" y="324" font-size="13" fill="#2a6fdb" font-weight="600">before slope = 4.00</text>
+<text x="520" y="324" font-size="13" fill="#d9822b" font-weight="600">after slope = 0</text>
+<text x="356" y="344" font-size="12" fill="#0b0b0b">Bend: after (0) far below before (4).</text>
+<text x="696" y="26" font-size="14" font-weight="600" fill="#0b0b0b">Test 3: England, lung cancer, men</text>
+<text x="696" y="44" font-size="12" fill="#52514e">CI5 2013-17, real data</text>
+<rect x="726" y="74" width="180.3492621908881" height="192" fill="#2a6fdb" opacity="0.07"/>
+<rect x="959.5062469614345" y="74" width="46.4937530385655" height="192" fill="#d9822b" opacity="0.10"/>
+<text x="823.4591962969395" y="66" font-size="11" fill="#2a6fdb" text-anchor="middle">before: 40-64</text>
+<text x="983.4800621951019" y="66" font-size="11" fill="#d9822b" text-anchor="middle">after: 75-84</text>
+<line x1="726" y1="266" x2="1006" y2="266" stroke="#c9c7bf"/>
+<text x="726" y="282" font-size="10" fill="#52514e" text-anchor="middle">40</text>
+<text x="808.8900658939488" y="282" font-size="10" fill="#52514e" text-anchor="middle">50</text>
+<text x="876.6161810674857" y="282" font-size="10" fill="#52514e" text-anchor="middle">60</text>
+<text x="933.877795544914" y="282" font-size="10" fill="#52514e" text-anchor="middle">70</text>
+<text x="983.4800621951019" y="282" font-size="10" fill="#52514e" text-anchor="middle">80</text>
+<text x="866" y="298" font-size="11" fill="#52514e" text-anchor="middle">age (log scale)</text>
+<text x="694" y="170" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(-90 694 170)">rate (log scale)</text>
+<line x1="735.172446493099" y1="264.6644265949044" x2="900.5899963011532" y2="127.64020107397145" stroke="#2a6fdb" stroke-width="2.5" stroke-dasharray="6 3"/>
+<line x1="966.8622340459204" y1="91.8985685265109" x2="999.3862013919002" y2="85.66378706397552" stroke="#d9822b" stroke-width="2.5" stroke-dasharray="6 3"/>
+<circle cx="748.5199378048978" cy="253.47826086956522" r="4.5" fill="#2a6fdb" stroke="#fff" stroke-width="1"/>
+<circle cx="789.8363915813313" cy="219.13598941369324" r="4.5" fill="#2a6fdb" stroke="#fff" stroke-width="1"/>
+<circle cx="827.0139144172974" cy="189.32003586851556" r="4.5" fill="#2a6fdb" stroke="#fff" stroke-width="1"/>
+<circle cx="860.8067650085491" cy="160.47658454932576" r="4.5" fill="#2a6fdb" stroke="#fff" stroke-width="1"/>
+<circle cx="891.7801317878977" cy="134.70034653825513" r="4.5" fill="#2a6fdb" stroke="#fff" stroke-width="1"/>
+<circle cx="920.3684810073553" cy="117.37474523936467" r="4.5" fill="#9a988f" stroke="#fff" stroke-width="1"/>
+<circle cx="946.9129999876628" cy="102.48075894947382" r="4.5" fill="#9a988f" stroke="#fff" stroke-width="1"/>
+<circle cx="971.6865253447497" cy="90.9737612408607" r="4.5" fill="#d9822b" stroke="#fff" stroke-width="1"/>
+<circle cx="994.9106628086134" cy="86.52173913043478" r="4.5" fill="#d9822b" stroke="#fff" stroke-width="1"/>
+<text x="696" y="324" font-size="13" fill="#2a6fdb" font-weight="600">before slope = 8.17</text>
+<text x="860" y="324" font-size="13" fill="#d9822b" font-weight="600">after slope = 1.89</text>
+<text x="696" y="344" font-size="12" fill="#0b0b0b">Real bend: 1.89 is far below 8.17.</text>
+<text x="16" y="376" font-size="12" fill="#52514e">All three panels use the same vertical scale, so steeper slopes look steeper.</text>
+<text x="16" y="394" font-size="12" fill="#52514e">Grey dots (65-74) are in neither window, so changing them can't change either slope (test 4). If 75-79 had 0 cases, "after" would have one dot and no slope: null (test 5).</text>
+</svg>

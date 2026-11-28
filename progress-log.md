@@ -695,3 +695,46 @@ age 20 up the points follow the line; groups 0-4 and 5-9 have no cases, and
 1. Timing check (V2.4, 25,099) on the tested code.
 2. Re-run the sweep with the tested functions; compare with the preview.
 3. Carcinogen in the simulation (off = v1 test).
+
+## 2026-11-27: the sweep on tested code, the carcinogen in the simulation, pictures
+
+- Daily quiz (notes/quiz-log.md): stepping table at p = 0.2 (64/32/4 after an
+  80 x 0.2 slip), why the start age barely matters for hit #8 (cells need 7
+  hits first; earliest age 7), the seed (carcinogen off = v1 needs it).
+  Retry: check each column on paper; real ~1e8 cells vs our 100.
+- Timing check (Test Case 2): our code gives 25,080 vs my hand count 25,099
+  (C(54,5)/C(9,5)); not A&D's 5,033. The test also catches a stop-included
+  bug (33,119) or the wrong hit (251).
+- Built, tests first (406 tests pass):
+  - scoreBend: the +-1 pass line. Caught: 2.89 - 1.89 = 1.0000000000000002
+    on a computer, so the edge needs a 1e-9 margin.
+  - bendSlopes: before (40-64) and after (75-84). Tests: age^3 -> 3/3,
+    a hand-built bend -> 4/0, England -> 8.17/1.89. Only "too few points"
+    becomes null; a real error (negative rate) still throws.
+  - shapeGap: score (b). Hand check: one group doubled -> 8 (ln 2)^2 / 81.
+  - runSweep: 78 rows on a tiny grid (13 hits x 3 pairs x 2 m, by hand).
+  - chanceTable + the carcinogen in simulatePerson / simulatePopulation /
+    runReport. My traced person: cancer at 2 (none), 1 (hit #2 x5), 2 (hit #1
+    x5, wrong hit). Off = v1 exactly for seeds 1-5. Simulation vs exact,
+    5 seeds: sum z^2 6.5-19.0, average 12.7 (noise expects ~12), all under
+    the pass line 26.7. With a carcinogen a run is ~2x slower (819 vs 406 ms).
+- Caught by the tests: 3 tests that passed with no code (the carcinogen was
+  ignored, so "off = v1" and "matches" were trivially true): added guards
+  that both the simulation and the exact answer really use it.
+- THE SWEEP on tested code: 42,840 settings in 0.5 s, identical to Tuesday's
+  preview (largest difference 0). 199 pass at +-1 (51 at +-0.5, 1,281 at +-2).
+  - Best: r = 9, hit #8 x10, ages 20-69: before 8.17, after 1.99, shape 0.008.
+    So YES: a carcinogen's timing can produce England's bend (Q1).
+  - Late hits: no passes for hits #1-3; hit #8 alone has 83. Matches A&D p. 7.
+  - Most passes stop at 60-75. Starting at 40+ fails: the rate jumps inside
+    the 40-64 window (before 9.83 from 40, 14.42 from 50).
+  - 102 of 199 pass the slopes with a large shape gap (b > 0.1, a cut-off
+    not in the spec), e.g. a spike at 70-74 only. How to report it: my call.
+- Pictures: output/learn/12-bend-slopes.svg, 13-shape-gap.svg,
+  output/v2-best.svg, output/v2-pass-map.svg.
+
+### Next steps
+1. Page (Nov 28): carcinogen sliders (m capped at 1/p, rounded DOWN; test
+   p = 0.003), the new graphs, check run speed in the browser; deploy.
+2. README (Nov 29): the answer, the shape-gap question, limitations.
+3. Video (Nov 30).
