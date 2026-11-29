@@ -76,16 +76,57 @@
   .data th, .data td { border-bottom: 1px solid var(--grid); padding: 4px 14px 4px 0; text-align: right; }
   .data th:first-child, .data td:first-child { text-align: left; }
   .data tr.dim td { color: #9a9994; }
+  .jobsNav { display: grid; gap: 8px; margin: 0 0 16px; max-width: 860px; }
+  .jobsNav a { display: block; padding: 10px 14px; border: 1px solid var(--grid); border-radius: 8px; background: #fff;
+    color: var(--ink); text-decoration: none; font-size: 15px; }
+  .jobsNav a:hover { border-color: var(--blue); }
+  .jobsNav span { color: var(--muted); font-size: 13px; }
+  .job { padding: 8px 0 28px; border-bottom: 2px solid var(--grid); margin-bottom: 18px; scroll-margin-top: 10px; }
+  .jobTitle { font-size: 21px; margin: 10px 0 10px; }
+  .tag { display: inline-block; background: var(--blue); color: #fff; font-size: 13px; padding: 3px 9px; border-radius: 12px;
+    vertical-align: 3px; margin-right: 6px; }
+  .why3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin: 0 0 14px; }
+  .why3 > div { background: #fff; border: 1px solid var(--grid); border-radius: 8px; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; }
+  .why3 > div > b:first-child { display: block; font-size: 14px; margin-bottom: 3px; }
+  .why3 ul { margin: 4px 0 0; padding-left: 18px; }
+  .why3 li { margin: 0 0 6px; }
+  .sweepBox p { margin: 6px 0 10px; line-height: 1.6; }
+  .sweepBox ul, .sweepBox ol { margin: 4px 0 10px; padding-left: 22px; line-height: 1.6; }
+  .sweepBox li { margin: 0 0 6px; }
+  .sweepBox math[display=block] { margin: 8px 0; font-size: 17px; }
+  .sweepBox .title.learned { margin-top: 14px; font-size: 16px; }
+  .sweepBox { margin-top: 16px; }
+  .eqBox { margin: 0 0 14px; }
+  .eqGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 4px 24px; }
+  .eqGrid math[display=block] { margin: 6px 0 6px; font-size: 15px; }
+  .sweepBox img { width: 100%; height: auto; margin-top: 6px; }
+  .carcRow { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 24px;
+    background: #fffaf3; border: 1px solid #f0dcc2; border-radius: 8px; padding: 12px; }
+  .carc { margin-top: 10px; background: #fffaf3; border-color: #f0dcc2; }
+  .carcHead { grid-column: 1 / -1; font-size: 14px; color: var(--muted); }
+  .carcHead b { color: var(--ink); }
+  #expText, .expText { display: block; margin-top: 4px; color: var(--ink); font-weight: 600; }
+  .hint { font-size: 11px; color: var(--muted); }
+  .presets { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .presets .hint { margin-right: 4px; }
+  .presets button { font-size: 13px; padding: 4px 10px; }
+  .tile.wide { grid-column: 1 / -1; }
+  #tBend .big { font-size: 22px; }
+  .pass { color: #1f7a45; } .fail { color: #b3261e; } .warn { color: #8a5a00; }
   footer { margin-top: 24px; font-size: 12px; color: var(--muted); line-height: 1.5; }
 </style>
 </head>
 <body>
 <main>
   <h1>How many hits make a cancer?</h1>
-  <p class="lead">In this model, each person has N cells, and a cell turns into cancer after r hits (mutations), each
-    with chance p per year (Armitage &amp; Doll, 1954). Plot the cancer rate against age with <b>both axes on log
-    scales</b> (left graph): the line's <b>slope tells you how many hits are needed, about r − 1</b>. Compare it with
-    real cancers to estimate their r.</p>
+  <p class="lead">In this model, each person has <i>N</i> cells, and a cell turns into cancer after <i>r</i> hits (mutations), each
+    with chance <i>p</i> per year (Armitage &amp; Doll, 1954). On a graph with <b>both axes on log scales</b>, the cancer rate
+    rises in a straight line whose <b>slope is about <i>r</i> − 1</b>. Real lung cancer in men doesn't stay straight: it
+    <b>bends and flattens</b> at old ages. This page does two jobs:</p>
+  <div class="jobsNav">
+    <a href="#job1"><b>Job 1</b> · Can a carcinogen bend the curve like England's lung cancer? <span>(the research question)</span></a>
+    <a href="#job2"><b>Job 2</b> · Is the code right? Simulated people vs the exact formula <span>(the check)</span></a>
+  </div>
 
   <nav class="tabs">
     <button class="tab on" data-panel="modelPanel">Model</button>
@@ -93,107 +134,202 @@
   </nav>
 
   <div class="panel" id="modelPanel">
-    <section class="controls">
-      <div>
-        <label for="r">Hits needed, r: <b id="rOut"></b></label>
-        <input id="r" type="range" min="1" max="8" step="1" value="4" list="rTicks">
-        <datalist id="rTicks"><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option><option value="5"></option><option value="6"></option><option value="7"></option><option value="8"></option></datalist>
-        <div class="ends"><span>1</span><span>8</span></div>
+    <!-- ======================= JOB 1 ======================= -->
+    <section class="job" id="job1">
+      <h2 class="jobTitle"><span class="tag">Job 1</span> Can a carcinogen bend the curve like England's lung cancer?</h2>
+      <div class="why3">
+        <div><b>What this shows</b>
+          <ul>
+            <li><b>Exact curve:</b> the black line is the model's cancer rate worked out by formula (explained below), so you can play with it by moving around the sliders.</li>
+            <li><b>The carcinogen:</b> while a person is exposed (decided via a start and stop age), a chosen hit becomes <i>m</i> times more likely. 
+            <li><b>Real data:</b> the orange dots are new lung cancer cases in English men (2013–17). The model tries to match the shape of those plotted cases.</li>
+          </ul></div>
+        <div><b>How it answers the question</b>
+          <ul>
+            <li><b>Two slopes:</b> the bend is measured by two slopes on the log-log graph, "before" ages 40–64 and
+              "after" ages 75–84.</li>
+            <li><b>England's numbers:</b> England's slopes are 8.17 before and 1.89 after, so its curve flattens sharply in old age (more on the reasoning behind this later).</li>
+            <li><b>Pass line:</b> a run simulation passes (considered realistic) if both of its slopes are within ±1 of England's. One unit of slope is about one hit, so ±1 means "as steep as England, give or take one hit".</li>
+          </ul></div>
+        <div><b>Why it matters</b>
+          <ul>
+            <li><b>The puzzle:</b> Armitage and Doll's model predicts a straight line, but lung cancer in men flattens in old age, and model can't explain why.</li>
+            <li><b>One explanation:</b> if the timing of a carcinogen can produce the bend, that is one possible reason for it.</li>
+            <li><b>Its limits:</b> a match shows that timing <i>can</i> produce the bend, not that it <i>does</i>. For example, the Armitage shape could be the result of older generations smoking less when they were young and not from direct consequence of a missing carcinogen.</li>
+          </ul></div>
       </div>
-      <div>
-        <label for="p">Chance of a hit per cell per year, p: <b id="pOut"></b></label>
-        <input id="p" type="range" min="0" max="7" step="1" value="3" list="eightTicks">
-        <div class="ends"><span>0.001</span><span>0.02</span></div>
+      <div class="box howto eqBox">
+        <div class="title">The equations behind Job 1</div>
+        <div class="eqGrid">
+          <div>
+            <p><b>Armitage and Doll's straight line</b></p>
+            <math display="block"><mtext>rate</mtext><mo>≈</mo><mi>c</mi><mo>·</mo><msup><mtext>age</mtext><mrow><mi>r</mi><mo>−</mo><mn>1</mn></mrow></msup>
+              <mspace width="1em"/><mtext>so</mtext><mspace width="1em"/>
+              <mi>ln</mi><mspace width="0.25em"/><mtext>rate</mtext><mo>≈</mo><mi>ln</mi><mspace width="0.2em"/><mi>c</mi><mo>+</mo><mo>(</mo><mi>r</mi><mo>−</mo><mn>1</mn><mo>)</mo><mspace width="0.2em"/><mi>ln</mi><mspace width="0.25em"/><mtext>age</mtext></math>
+            <ul><li>With no carcinogen, the cancer rate grows like age to the power <i>r</i> − 1, so on log-log axes it is a
+              straight line with slope about <i>r</i> − 1. The number <i>c</i> only sets the height.</li></ul>
+          </div>
+          <div>
+            <p><b>The carcinogen</b>: the chance a cell gets hit #<i>k</i> in a year when the person is age <i>a</i></p>
+            <math display="block"><mtext>chance</mtext><mo>=</mo><mrow><mo>{</mo><mtable>
+              <mtr><mtd><mi>m</mi><mo>×</mo><mi>p</mi></mtd><mtd><mtext>if start ≤ </mtext><mi>a</mi><mtext> &lt; stop and the cell is waiting for hit #</mtext><mi>k</mi></mtd></mtr>
+              <mtr><mtd><mi>p</mi></mtd><mtd><mtext>otherwise</mtext></mtd></mtr></mtable></mrow></math>
+            <ul><li><i>m</i> = 1 means no carcinogen. <i>m</i> × <i>p</i> can't go above 1, so the <i>m</i> slider stops at
+              1/<i>p</i>, rounded down.</li></ul>
+          </div>
+          <div>
+            <p><b>The score and the pass line</b> (a squared error)</p>
+            <math display="block"><mtext>score</mtext><mo>=</mo><msup><mrow><mo>(</mo><mtext>before</mtext><mo>−</mo><mn>8.17</mn><mo>)</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mo>(</mo><mtext>after</mtext><mo>−</mo><mn>1.89</mn><mo>)</mo></mrow><mn>2</mn></msup></math>
+            <math display="block"><mtext>pass if</mtext><mspace width="0.5em"/><mo>|</mo><mtext>before</mtext><mo>−</mo><mn>8.17</mn><mo>|</mo><mo>≤</mo><mn>1</mn><mspace width="0.5em"/><mtext>and</mtext><mspace width="0.5em"/><mo>|</mo><mtext>after</mtext><mo>−</mo><mn>1.89</mn><mo>|</mo><mo>≤</mo><mn>1</mn></math>
+            <ul><li>"Before" and "after" are slopes of the straight line fitted to ln rate against ln age, over ages 40–64 and
+              75–84. A score of 0 would match England exactly.</li></ul>
+          </div>
+          <div>
+            <p><b>The shape gap</b>, over the 9 age groups from 40–44 to 80–84</p>
+            <math display="block"><msub><mi>d</mi><mi>i</mi></msub><mo>=</mo><mi>ln</mi><mo stretchy="false">(</mo><msub><mtext>model rate</mtext><mi>i</mi></msub><mo stretchy="false">)</mo><mo>−</mo><mi>ln</mi><mo stretchy="false">(</mo><msub><mtext>England rate</mtext><mi>i</mi></msub><mo stretchy="false">)</mo>
+              <mspace width="1em"/><mtext>shape gap</mtext><mo>=</mo><mfrac><mn>1</mn><mn>9</mn></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mn>9</mn></munderover><msup><mrow><mo>(</mo><msub><mi>d</mi><mi>i</mi></msub><mo>−</mo><mover><mi>d</mi><mo>‾</mo></mover><mo>)</mo></mrow><mn>2</mn></msup></math>
+            <ul><li>Subtracting the average gap <i>d̄</i> removes the difference in height, so only the shape counts. It is
+              reported next to the pass line, because on its own it can rate a curve with no bend as close.</li></ul>
+          </div>
+        </div>
       </div>
-      <div>
-        <label for="N">Cells per person, N: <b id="NOut"></b></label>
-        <input id="N" type="range" min="0" max="7" step="1" value="3" list="eightTicks">
-        <div class="ends"><span>10</span><span>400</span></div>
+      <div class="controls" id="j1-controls"></div>
+      <section class="tiles">
+        <div class="tile wide" id="j1-tBend"><div class="name">Bend vs England lung cancer</div><div class="big"></div><div class="small"></div></div>
+      </section>
+      <div class="legend">
+        <span><i class="sw" style="border-color: var(--ink)"></i> exact model</span>
+        <span><i class="dot" style="background: var(--orange)"></i> England lung cancer, men, moved up or down to meet the model (only the shape counts)</span>
+        <span><i class="band" style="background: rgba(217,130,43,0.18)"></i> carcinogen exposure ages</span>
+        <span><i class="band"></i> ages 25–84</span>
       </div>
-      <datalist id="eightTicks"><option value="0"></option><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option><option value="5"></option><option value="6"></option><option value="7"></option></datalist>
-      <div>
-        <label for="cancer">Real cancer to compare with</label>
-        <select id="cancer"></select>
+      <div class="graphs">
+        <div id="j1-logGraph"></div>
+        <div id="j1-plainGraph"></div>
       </div>
-      <div>
-        <button id="run" class="primary">Run simulation</button>
-        <button id="seed">New seed</button>
-        <div class="status" id="status"></div>
+      <div class="box sweepBox">
+        <div class="title">Every setting at once: the sweep</div>
+        <p>The sliders above show one setting at a time. To see whether the bend is common or a lucky accident, we scored
+          every combination on a grid with the exact formula:</p>
+        <ul>
+          <li><b>Hits needed:</b> <i>r</i> = 6, 7, 8, 9 or 10.</li>
+          <li><b>Which hit is sped up:</b> every hit from #1 to #<i>r</i>, so 6 + 7 + 8 + 9 + 10 = 40 choices.</li>
+          <li><b>Start and stop ages:</b> every 5 years (start 0–80, stop 5–85), keeping only pairs where exposure stops after
+            it starts: 17 + 16 + … + 1 = 153 pairs.</li>
+          <li><b>Strength:</b> <i>m</i> = 2, 5, 10, 20, 50, 100 or 200, so 7 choices.</li>
+        </ul>
+        <math display="block"><mn>40</mn><mo>×</mo><mn>153</mn><mo>×</mo><mn>7</mn><mo>=</mo><mn>42,840</mn><mspace width="0.4em"/><mtext>settings</mtext></math>
+        <p>The whole sweep takes about half a second, and <b>199 of the 42,840 settings pass</b>.</p>
+        <div class="title learned">What we learned</div>
+        <ol class="learned">
+          <li><b>Only late hits work.</b> No passing setting speeds up hit #1, #2 or #3. A cell needs most of its hits
+            before a late hit can help it, so speeding up a late hit and then stopping the exposure slows the rise of the
+            cancer rate in old age, which is exactly the flattening. Armitage and Doll predicted this kind of effect from a
+            late change (p. 7 of their paper).</li>
+          <li><b>Exposure has to stop around ages 60–75.</b> Most passing settings stop the exposure somewhere between 60
+            and 75. Exposure that starts at 40 or later fails, because the rate then jumps in the middle of the 40–64
+            window and makes the "before" slope too steep.</li>
+          <li><b>Passing both slopes isn't always enough.</b> 102 of the 199 passing settings get both slopes right but the
+            overall shape wrong: a short burst of exposure late in life makes a spike near the end instead of a smooth
+            bend (try the Spike preset). The other 97 match England's whole curve closely.</li>
+        </ol>
+        <img src="img/v2-pass-map.svg" alt="Map of which start and stop ages pass, and bar charts of passing settings by hit and by stop age">
       </div>
     </section>
 
-    <section class="tiles">
-      <div class="tile" id="tLife"><div class="name">Lifetime risk</div><div class="big"></div><div class="small"></div></div>
-      <div class="tile" id="tExact"><div class="name">Exact slope</div><div class="big"></div><div class="small"></div></div>
-      <div class="tile" id="tSim"><div class="name">Simulated slope</div><div class="big"></div><div class="small"></div></div>
-      <div class="tile" id="tReal"><div class="name">Real slope</div><div class="big"></div><div class="small"></div></div>
-    </section>
-
-    <section class="matchRow">
-      <div class="box">
-        <div class="title">Does the simulation match the exact model?</div>
-        <div id="matchResults"></div>
+    <!-- ======================= JOB 2 ======================= -->
+    <section class="job" id="job2">
+      <h2 class="jobTitle"><span class="tag">Job 2</span> Is the code right? Simulated people vs the exact formula</h2>
+      <div class="why3">
+        <div><b>What this shows</b>
+          <ul>
+            <li><b>Simulated people:</b> 20,000 people, each with <i>N</i> cells. Every year, each cell flips a weighted coin. Once a cell collects <i>r</i> hits, the person has cancer.</li>
+            <li><b>No formula:</b> the simulation never uses the formula from Job 1. It is an independent way of getting the same curve.</li>
+          </ul></div>
+        <div><b>How it checks the code</b>
+          <ul>
+            <li><b>Age-group gaps:</b> for each 5-year age group, the simulated number of cancers is compared with the
+              number the formula expects, and the difference is measured in "noise units" (<i>z</i>).</li>
+            <li><b>Total miss:</b> squaring the gaps and adding them up gives one number, a chi-square error score. Chance alone almost always keeps it below the pass line.</li>
+          </ul></div>
+        <div><b>Why it matters</b>
+          <ul>
+            <li><b>Trusting Job 1:</b> Job 1's answer comes entirely from the formula. If the formula or the carcinogen code had a mistake, the simulation would disagree with it here. Essentially Job 2 is a verification step.</li>
+            <li><b>Enough cases:</b> at <i>r</i> = 9, cancer is so rare that 20,000 people get about 0.005 cases in total, so the check uses settings with plenty of cases. The two presets below are chosen for that.</li>
+          </ul></div>
       </div>
-      <div class="box howto">
-        <div class="title">How to read these</div>
-        <p><b>Gap (z) for one age group</b></p>
-        <math display="block"><mi>z</mi><mo>=</mo><mfrac><mrow><mtext>simulated cancers</mtext><mo>−</mo><mtext>expected cancers</mtext></mrow><msqrt><mtext>expected cancers</mtext></msqrt></mfrac></math>
-        <ul>
-          <li>Measures how many "noise units" the group is off.</li>
-          <li>Random chance alone usually keeps it between −2 and +2.</li>
-          <li>Colors: up to 2 is plain, 2 to 3 is <span class="yellow">yellow</span>, over 3 is <span class="red">red</span>.</li>
-          <li>With 12 age groups, one gap above 2 shows up in about half of correct runs. Yellow on its own is not a problem.</li>
-        </ul>
-        <p><b>Total miss</b>, over the k age groups that have enough cases to judge</p>
-        <math display="block"><mtext>total miss</mtext><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>k</mi></munderover><msubsup><mi>z</mi><mi>i</mi><mn>2</mn></msubsup></math>
-        <ul>
-          <li>Adds up every group's gap, squared, so misses in either direction count.</li>
-          <li>By pure chance it averages k. With 12 groups, that is about 12.</li>
-        </ul>
-        <p><b>Pass line</b></p>
-        <math display="block"><mtext>pass line</mtext><mo>=</mo><mi>k</mi><mo>+</mo><mn>3</mn><msqrt><mn>2</mn><mi>k</mi></msqrt></math>
-        <ul>
-          <li>For 12 groups it is 26.7.</li>
-          <li>Set by running the simulation with 20 different seeds and allowing 3 times the normal spread.</li>
-          <li>A run whose total miss is below the line matches the exact model.</li>
-        </ul>
-        <p><b>R²</b> on the slope tiles</p>
-        <math display="block"><msup><mi>R</mi><mn>2</mn></msup><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><mrow><mo>∑</mo><msup><mtext>(miss from the line)</mtext><mn>2</mn></msup></mrow><mrow><mo>∑</mo><msup><mtext>(distance from the average)</mtext><mn>2</mn></msup></mrow></mfrac></math>
-        <ul>
-          <li>Measures how straight the points are around their own line on the log-log graph. 1 means perfectly straight.</li>
-          <li>It does not say whether two lines agree. Real lung cancer has R² 0.990 but a much steeper slope than the model at r = 4.</li>
-          <li>To compare lines, compare their slopes. To check the simulation, use the total miss.</li>
-        </ul>
+      <div class="controls" id="j2-controls"></div>
+      <section class="tiles">
+        <div class="tile" id="j2-tLife"><div class="name">Lifetime risk</div><div class="big"></div><div class="small"></div></div>
+        <div class="tile" id="j2-tExact"><div class="name">Exact slope</div><div class="big"></div><div class="small"></div></div>
+        <div class="tile" id="j2-tSim"><div class="name">Simulated slope</div><div class="big"></div><div class="small"></div></div>
+        <div class="tile" id="j2-tReal"><div class="name">Real slope</div><div class="big"></div><div class="small"></div></div>
+      </section>
+      <section class="matchRow">
+        <div class="box">
+          <div class="title">Does the simulation match the exact model?</div>
+          <div id="j2-match"></div>
+        </div>
+        <div class="box howto">
+          <div class="title">How to read these</div>
+          <p><b>Gap (<i>z</i>) for one age group</b></p>
+          <math display="block"><mi>z</mi><mo>=</mo><mfrac><mrow><mtext>simulated cancers</mtext><mo>−</mo><mtext>expected cancers</mtext></mrow><msqrt><mtext>expected cancers</mtext></msqrt></mfrac></math>
+          <ul>
+            <li>Measures how many "noise units" the group is off.</li>
+            <li>Random chance alone usually keeps it between −2 and +2.</li>
+            <li>Colors: up to 2 is plain, 2 to 3 is <span class="yellow">yellow</span>, over 3 is <span class="red">red</span>.</li>
+            <li>With 12 age groups, one gap above 2 shows up in about half of correct runs. Yellow on its own is not a problem.</li>
+          </ul>
+          <p><b>Total miss</b>, over the <i>k</i> age groups that have enough cases to judge</p>
+          <math display="block"><mtext>total miss</mtext><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>k</mi></munderover><msubsup><mi>z</mi><mi>i</mi><mn>2</mn></msubsup></math>
+          <ul>
+            <li>Adds up every group's gap, squared, so misses in either direction count.</li>
+            <li>By pure chance it averages <i>k</i>. With 12 groups, that is about 12.</li>
+          </ul>
+          <p><b>Pass line</b></p>
+          <math display="block"><mtext>pass line</mtext><mo>=</mo><mi>k</mi><mo>+</mo><mn>3</mn><msqrt><mn>2</mn><mi>k</mi></msqrt></math>
+          <ul>
+            <li>For 12 groups it is 26.7.</li>
+            <li>Set by running the simulation with 20 different seeds and allowing 3 times the normal spread.</li>
+            <li>A run whose total miss is below the line matches the exact model.</li>
+          </ul>
+          <p><b>R²</b> on the slope tiles</p>
+          <math display="block"><msup><mi>R</mi><mn>2</mn></msup><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><mrow><mo>∑</mo><msup><mtext>(miss from the line)</mtext><mn>2</mn></msup></mrow><mrow><mo>∑</mo><msup><mtext>(distance from the average)</mtext><mn>2</mn></msup></mrow></mfrac></math>
+          <ul>
+            <li>Measures how straight the points are around their own line on the log-log graph. 1 means perfectly straight.</li>
+            <li>It does not say whether two lines agree. Real lung cancer has R² 0.990 but a much steeper slope than the model at <i>r</i> = 4.</li>
+            <li>To compare lines, compare their slopes. To check the simulation, use the total miss.</li>
+          </ul>
+        </div>
+      </section>
+      <div class="legend">
+        <span><i class="dot" style="background: var(--blue)"></i> simulated rate, one dot per 5-year age group (point at a dot for details)</span>
+        <span><i class="sw" style="border-color: var(--blue); border-top-style: dashed"></i> line fitted to the blue dots</span>
+        <span><i class="sw" style="border-color: var(--ink)"></i> exact model</span>
+        <span><i class="dot" style="background: var(--orange)"></i> real rate, moved to meet the model (see About Data)</span>
+        <span><i class="ring"></i> largest gap</span>
+        <span><i class="band" style="background: rgba(217,130,43,0.18)"></i> carcinogen exposure ages</span>
+      </div>
+      <div class="graphs" id="j2-graphs">
+        <div id="j2-logGraph"></div>
+        <div id="j2-plainGraph"></div>
+        <div class="overlay">Simulating 20,000 people…</div>
       </div>
     </section>
-
-    <div class="legend">
-      <span><i class="dot" style="background: var(--blue)"></i> simulated rate, one dot per 5-year age group (point at a dot for details)</span>
-      <span><i class="sw" style="border-color: var(--blue); border-top-style: dashed"></i> line fitted to the blue dots</span>
-      <span><i class="sw" style="border-color: var(--ink)"></i> exact model</span>
-      <span><i class="dot" style="background: var(--orange)"></i> real rate, moved up or down to meet the model (see About Data)</span>
-      <span><i class="ring"></i> largest gap</span>
-      <span><i class="band"></i> ages 25–84, used to measure the slope</span>
-    </div>
-
-    <div class="graphs" id="graphs">
-      <div id="logGraph"></div>
-      <div id="plainGraph"></div>
-      <div class="overlay">Simulating 20,000 people…</div>
-    </div>
   </div>
 
   <div class="panel data" id="dataPanel" hidden>
     <h2>Where the real numbers come from</h2>
     <p><b>Source:</b> Cancer Incidence in Five Continents, Volume XII (CI5-XII), from the International Agency for
       Research on Cancer. It counts <b>new cancer cases</b> (not deaths) and the population at risk, by five-year age
-      group. We use one registry: <b>England, 2013–2017, men</b>, and three cancers: lung, stomach and colon.</p>
+      group. We use one registry, <b>England, 2013–2017, men</b>, and one cancer, <b>lung</b>, because that is the cancer
+      the research question is about.</p>
     <p><b>Rate</b> = new cases ÷ person-years (the number of years people of that age were alive in the registry, added
-      up). For example, colon cancer at ages 60–64: 6,082 cases ÷ 7,188,268 person-years = 84.6 per 100,000.</p>
+      up). For example, lung cancer at ages 60–64: 10,242 cases ÷ 7,188,268 person-years = 142.5 per 100,000.</p>
     <p><b>Slope:</b> fitted on the log-log graph over ages 25–84, the same ages as the model. Younger ages are mostly
       childhood cancers, which work differently (for example, Knudson's two-hit retinoblastoma), and 85+ is one
       open-ended group with no middle age.</p>
-    <p><b>Why the real dots are moved up or down:</b> the model's N and p are scaled-up stand-ins, so its height isn't
+    <p><b>Why the real dots are moved up or down:</b> the model's <i>N</i> and <i>p</i> are scaled-up stand-ins, so its height isn't
       meant to match real rates; only the shape is. The real rates are multiplied by one number so the real line meets
       the model's exact line at age 62.5. That moves the line without changing its slope.</p>
 

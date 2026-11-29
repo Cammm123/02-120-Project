@@ -1566,5 +1566,23 @@ console.log("\nsimulation with a carcinogen");
 }
 
 // ---------------------------------------------------------------------------
+// mMax(p) and exposureText(start, stop): page helpers for V2.8.
+// mMax = the largest whole m with m x p <= 1 (1/p rounded DOWN).
+// ---------------------------------------------------------------------------
+console.log("\nmMax and exposureText");
+{
+  const mMax = model.mMax, exposureText = model.exposureText;
+  check("p = 0.005: 1/p = 200 -> 200", safe(() => mMax(0.005)), 200);
+  check("p = 0.003: 1/p = 333.33 -> 333 (rounded DOWN)", safe(() => mMax(0.003)), 333);
+  check("p = 0.0075: 133.33 -> 133", safe(() => mMax(0.0075)), 133);
+  check("p = 0.02: 50", safe(() => mMax(0.02)), 50);
+  check("p = 0.003: 333 x 0.003 = 0.999 is allowed by hitChance", safe(() => model.hitChance(30, 1, 0.003, { hit: 1, start: 0, stop: 85, m: mMax(0.003) })) <= 1, true);
+  check("every slider p: mMax(p) x p <= 1", [0.001, 0.002, 0.003, 0.005, 0.0075, 0.01, 0.015, 0.02].every((p) => { const m = safe(() => mMax(p)); return typeof m === "number" && m * p <= 1 && (m + 1) * p > 1; }), true);
+  check("ages 20-49 (30 years)", safe(() => exposureText(20, 50)), "exposed ages 20–49 (30 years)");
+  check("one year: age 5 only (1 year)", safe(() => exposureText(5, 6)), "exposed at age 5 only (1 year)");
+  check("start = stop: never exposed", safe(() => exposureText(30, 30)), "never exposed (start = stop)");
+}
+
+// ---------------------------------------------------------------------------
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

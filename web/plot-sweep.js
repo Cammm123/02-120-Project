@@ -86,11 +86,10 @@ function describe(groups) {
   const starts = range(0, 80, 5), stops = range(5, 85, 5);
   const all = runSweep({ r: [6, 7, 8, 9, 10], start: starts, stop: stops, m: [2, 5, 10, 20, 50, 100, 200] }, 100, 0.005, eng);
   const map = all.filter((x) => x.r === 9 && x.hit === 8 && x.m === 10);
-  const W = 1000, H = 720, cell = 22, gx = 80, gy = 126;
+  const W = 1000, H = 790, cell = 22, gx = 80, gy = 120;
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Helvetica, Arial, sans-serif">\n<rect width="${W}" height="${H}" fill="#fcfcfb"/>\n`;
-  svg += `<text x="20" y="28" font-size="17" font-weight="600" fill="${INK}">The sweep: which settings bend the curve like England's?</text>\n`;
-  svg += `<text x="20" y="48" font-size="12" fill="${SOFT}">${all.length.toLocaleString("en-US")} settings (r 6-10, every hit, start/stop every 5 years, m 2-200), exact rates, pass = both slopes within +-1 of England's.</text>\n`;
-  svg += `<text x="20" y="76" font-size="13" font-weight="600" fill="${INK}">One slice: r = 9, hit #8, m = 10</text>\n`;
+  svg += `<text x="20" y="28" font-size="17" font-weight="600" fill="${INK}">The sweep: which settings bend the curve like England's lung cancer?</text>\n`;
+  svg += `<text x="20" y="62" font-size="13" font-weight="600" fill="${INK}">One slice of the sweep: <tspan font-style="italic">r</tspan> = 9, hit #8 sped up, <tspan font-style="italic">m</tspan> = 10</text>\n`;
   for (const x of map) {
     const col = stops.indexOf(x.stop), row = starts.indexOf(x.start);
     const fill = x.passes ? (x.shape > 0.1 ? ORANGE : GREEN) : FAINT;
@@ -98,19 +97,23 @@ function describe(groups) {
   }
   stops.forEach((s, i) => { if (i % 2 === 1) svg += `<text x="${gx + i * cell + 10}" y="${gy - 6}" font-size="10" fill="${SOFT}" text-anchor="middle">${s}</text>\n`; });
   starts.forEach((s, i) => { if (i % 2 === 0) svg += `<text x="${gx - 6}" y="${gy + i * cell + 14}" font-size="10" fill="${SOFT}" text-anchor="end">${s}</text>\n`; });
-  svg += `<text x="${gx + (stops.length * cell) / 2}" y="${gy - 22}" font-size="11" fill="${SOFT}" text-anchor="middle">stop age (exposure ends the year before)</text>\n`;
-  svg += `<text x="${gx - 46}" y="${gy + (starts.length * cell) / 2}" font-size="11" fill="${SOFT}" text-anchor="middle" transform="rotate(-90 ${gx - 46} ${gy + (starts.length * cell) / 2})">start age</text>\n`;
+  svg += `<text x="20" y="80" font-size="11.5" fill="${SOFT}">Each square is one pair of start and stop ages.</text>\n`;
+  svg += `<text x="${gx + (stops.length * cell) / 2}" y="${gy - 22}" font-size="11" fill="${SOFT}" text-anchor="middle">Stop age (exposure ends just before this age)</text>\n`;
+  svg += `<text x="${gx - 46}" y="${gy + (starts.length * cell) / 2}" font-size="11" fill="${SOFT}" text-anchor="middle" transform="rotate(-90 ${gx - 46} ${gy + (starts.length * cell) / 2})">Start age</text>\n`;
   const ky = gy + starts.length * cell + 20;
-  [[GREEN, "passes, whole shape close (b ≤ 0.1)"], [ORANGE, "passes the slopes, shape off (b > 0.1)"], [FAINT, "fails, or no exposure (blank = stop ≤ start)"]].forEach(([c, t], i) => {
+  [[GREEN, "Passes, and the whole curve is close to England's (shape gap 0.1 or less)"], [ORANGE, "Passes both slopes, but the overall shape is off (shape gap above 0.1)"], [FAINT, "Fails. Blank spaces: the stop age is not after the start age."]].forEach(([c, t], i) => {
     svg += `<rect x="${gx}" y="${ky + i * 20}" width="14" height="14" fill="${c}"/><text x="${gx + 22}" y="${ky + i * 20 + 11}" font-size="11.5" fill="${INK}">${t}</text>\n`;
   });
   const passMap = map.filter((x) => x.passes);
-  [`In this slice ${passMap.length} pass. Stopping at 70 or 75 works for any start up to 35:`,
-   "few cells have 7 hits when young, so an early start changes little.",
-   "Starting at 40 or later fails: the rate jumps inside the 40-64 window, so",
-   "\"before\" gets too steep (start 40: 9.83; start 50: 14.42; England 8.17).",
-   "Orange: exposure only at 65-74 makes a late spike (shape off)."].forEach((t, i) => {
-    svg += `<text x="${gx}" y="${ky + 78 + i * 16}" font-size="11.5" fill="${SOFT}">${t}</text>\n`;
+  [`${passMap.length} settings in this slice pass. Stopping the exposure at 70 or 75 works for any`,
+   "start age up to 35: few cells have 7 hits while people are young, so starting",
+   "earlier changes very little.",
+   "Starting at 40 or later fails, because the rate then jumps in the middle of the",
+   "40–64 window and makes the \"before\" slope too steep (9.83 when starting at 40,",
+   "and 14.42 when starting at 50, against England's 8.17).",
+   "The two orange squares are exposures only at ages 65–74. They make a late spike",
+   "rather than a smooth bend."].forEach((t, i) => {
+    svg += `<text x="${gx}" y="${ky + 78 + i * 16 + (i >= 3 ? 8 : 0) + (i >= 6 ? 8 : 0)}" font-size="11.5" fill="${SOFT}">${t}</text>\n`;
   });
   // bar charts over the whole sweep
   const pass = all.filter((x) => x.passes);
@@ -125,10 +128,10 @@ function describe(groups) {
       if (c.good + c.off > 0) svg += `<text x="${x + bw / 2}" y="${base - hg - ho - 4}" font-size="10" fill="${SOFT}" text-anchor="middle">${c.good + c.off}</text>\n`;
       svg += `<text x="${x + bw / 2}" y="${base + 14}" font-size="10" fill="${SOFT}" text-anchor="middle">${c.k}</text>\n`;
     });
-    svg += `<text x="${ox}" y="${base + 32}" font-size="11" fill="${SOFT}">${label}</text>\n`;
+    label.forEach((t, i) => (svg += `<text x="${ox}" y="${base + 32 + i * 15}" font-size="11" fill="${SOFT}">${t}</text>\n`));
   };
-  bars(520, 110, `All ${pass.length} passes, by which hit is sped up`, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], (x) => x.hit, "hit #  (none for hits 1-3: early hits can't make the late flattening)");
-  bars(520, 360, "All passes, by stop age", stops.filter((s) => s >= 30), (x) => x.stop, "stop age  (most stop at 60-75)");
+  bars(520, 98, `All ${pass.length} passing settings, by which hit is sped up`, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], (x) => x.hit, ["Hit number. No setting passes with hit #1, #2 or #3:", "an early hit can't make the old-age flattening."]);
+  bars(520, 368, `All ${pass.length} passing settings, by the age exposure stops`, stops.filter((s) => s >= 30), (x) => x.stop, ["Stop age. Most passing settings stop the exposure", "between ages 60 and 75."]);
   svg += `</svg>\n`;
   fs.writeFileSync("../output/v2-pass-map.svg", svg);
   console.log(`map slice r 9 hit 8 m 10: ${passMap.length} pass (${passMap.filter((x) => x.shape > 0.1).length} with shape > 0.1); whole sweep ${pass.length} pass`);

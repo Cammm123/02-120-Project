@@ -40,3 +40,35 @@ Weak spots to retry: plugging in the question's own p (not a remembered one);
 Weak spots to retry: arithmetic on paper (check each column, don't force the
 total to 100); real vs simulated cell counts (1e8 vs 100); which tests use
 random numbers.
+
+## 2026-11-28 (first quiz in the assessment style)
+1. FIGURE 11-hand-check-6.svg: what a dot is; why r = 6 sits at -0.27 ->
+   partial, then right after a worked example (rarity alone isn't a bias;
+   0-case young groups are dropped, survivors are the lucky high ones, left
+   end too high, line flatter, slope low = LIMITATIONS 5). Thought 0-14 was
+   the dropped part (0-24 is always out; the effect is in 25-39).
+2. DESIGN: why the sweep uses the exact formula, not simulation -> right
+   after a hint (9.5 hours vs 0.5 s; r = 9 gives ~0.001 cases in 20,000
+   people, so no slopes). Said "permutations" for combinations.
+3. CODE chanceTable -> didn't know part 1; mixed it up with stepYear's table
+   (where cells ARE vs the chance of the next hit). After teaching: age 30
+   row p, 3p, p; age 50 row p, p, p -> right.
+Weak spots to retry: stepping table vs chanceTable (state vs rule); why
+dropping 0-case groups biases a slope; explain AI-written functions in plain
+words (Cameron asked for more of these).
+
+## 2026-11-29
+1. FIGURE (page, Spike preset, plain graph): why both slopes pass but the
+   shape is off -> partial, then right after a follow-up (70-74 is in
+   neither slope window; only the shape gap, over all 9 groups 40-84, sees
+   the jump). Answered "a range in between" before naming the shape gap.
+2. CODE retry, stepYear vs chanceTable -> mostly right: stepYear = share of
+   cells WITH 0, 1, ... hits (exact formula); chanceTable = chances (the
+   rule), built before any coin flip, read by the simulation. First said it
+   holds "simulated results"; fixed. Weak spot from Nov 28 now solid.
+3. DESIGN: pass lines +-0.5 / +-1 / +-2 (51 / 199 / 1,281) -> partial, then
+   right: answer is "yes" at every line because even +-0.5 has 51; didn't
+   know why we report all three (sensitivity check; +-1 fixed before results).
+   Then right: if +-0.5 gave 0, the answer would depend on our choice.
+Weak spots to retry: name the exact number on the page that answers a
+question (shape gap); sensitivity check (why report other pass lines).

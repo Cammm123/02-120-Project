@@ -565,6 +565,46 @@ V2.7 THE SWEEP (after V2.3-V2.6)
   larger p. The sweep is unaffected (exact formula).
 
 
+V2.8 THE PAGE (approved by Cameron, 2026-11-28)
+  Found first: at r = 9 a 20,000-person run has almost no cases (p = 0.02:
+  0.3-5.9 expected per group 40-64), so the page shows the EXACT curve for
+  the answer; the simulation is the code check. The sweep's pattern holds at
+  other p (m up to 50): p = 0.01, 170 pass, best r 6 hit 5 ages 50-64 m 5;
+  p = 0.02, 207 pass, best r 10 hit 9 ages 0-69 m 20. Late hit, stop ~65-70.
+  1. Carcinogen controls: hit (1 ... r), start, stop (0-85), m snapping to
+     1, 2, 5, 10, 20, 50, 100, 200, capped at mMax(p) = 1/p rounded DOWN
+     (and lowered further if rounding still gives m x p > 1). Shows
+     "exposed ages 20-49 (30 years)" and "10x -> 0.05 per year".
+  2. r slider 1-10 (was 1-8).
+  3. Tile "Bend vs England lung": exact before/after vs 8.17/1.89, the
+     pass verdict (scoreBend) and the shape gap (shapeGap).
+  4. Graphs: the exact curve follows the sliders, carcinogen included.
+  5. Run simulation uses the carcinogen (runReport); when the 40-64 groups
+     expect fewer than 10 cases, the page says the run can't measure them.
+  6. Presets: Best match (r 9, p 0.005, hit 8 x10, 20-69); No carcinogen
+     (r 9); Spike (hit 8 x10, 70-74); Simulation check (r 4, p 0.005,
+     hit 1 x10, 10-39).
+
+
+V2.9 PAGE LAYOUT: TWO JOBS (approved by Cameron, 2026-11-28, replacing
+V2.8's single panel after the first demo)
+  Cameron's note: auto-running the simulation for r = 9 presets shows
+  nothing (~0.005 cases), and the page mixed two purposes. So the Model tab
+  is split into two sections you scroll between, each with: what it shows,
+  how it answers, why it matters, its OWN controls (decided: separate).
+  JOB 1 "Can a carcinogen bend the curve like England's lung cancer?"
+    exact curve only (instant, no Run button), compared with England lung;
+    r, p, N + carcinogen; presets Best match / No carcinogen / Spike;
+    the bend tile; log-log + plain graphs; the sweep in one line + map.
+  JOB 2 "Is the code right? Simulated people vs the exact formula"
+    r, p, N + carcinogen, Run / New seed, the real-cancer menu (kept here,
+    decided); tiles lifetime / exact / simulated / real slope; match table;
+    "How to read these"; graphs with simulated dots. Presets: Simulation
+    check (r 4, hit 1 x10, 10-39) and Bend you can simulate (N 400,
+    p 0.02, r 8, hit 6 x50, ages 40-64: before 8.27, after 2.31, shape
+    0.073, at least 34 expected cases per group 40-84; lifetime risk 38%).
+  Presets in Job 1 never run the simulation; Job 2's presets do.
+
 NOT IN v1 (later versions)
 --------------------------
   v2: the carcinogen. It multiplies p for ONE chosen hit (#1 ... #r) between a

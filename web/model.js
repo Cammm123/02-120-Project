@@ -71,6 +71,25 @@ function hitChance(age, nextHit, p, carcinogen) {
   return exposed && nextHit === hit ? m * p : p;
 }
 
+/**
+ * The largest whole m with m x p <= 1 (spec.txt V2.8): 1/p rounded DOWN,
+ * then lowered again if rounding still gives m x p > 1. The page's m
+ * slider stops here, so hitChance never has to refuse it.
+ */
+function mMax(p) {
+  let m = Math.floor(1 / p);
+  while (m > 1 && m * p > 1) m--;
+  return m;
+}
+
+/** The exposure as page text (stop age not included, spec.txt V2.1). */
+function exposureText(start, stop) {
+  const years = stop - start;
+  if (years <= 0) return "never exposed (start = stop)";
+  if (years === 1) return `exposed at age ${start} only (1 year)`;
+  return `exposed ages ${start}–${stop - 1} (${years} years)`;
+}
+
 /** Years simulated per person: ages 0, 1, ..., 84 (the last CI5 group before 85+). */
 const YEARS = 85;
 
@@ -649,4 +668,4 @@ function runSweep(grid, N, p, englandGroups) {
   return rows;
 }
 
-if (typeof module !== "undefined") module.exports = { makeRng, stepCell, hitChance, chanceTable, stepYear, cellDoneChances, cellNotDoneLogs, YEARS, simulatePerson, simulatePopulation, ageGroupRates, fitLine, logLogFit, cellDoneChance, logCellNotDone, expectedRates, zScores, summarizeZ, runReport, realRates, shiftToMeet, matchVerdict, bendSlopes, shapeGap, ENGLAND_BEND, scoreBend, runSweep, SLOPE_FROM, FEW_CASES };
+if (typeof module !== "undefined") module.exports = { makeRng, stepCell, hitChance, mMax, exposureText, chanceTable, stepYear, cellDoneChances, cellNotDoneLogs, YEARS, simulatePerson, simulatePopulation, ageGroupRates, fitLine, logLogFit, cellDoneChance, logCellNotDone, expectedRates, zScores, summarizeZ, runReport, realRates, shiftToMeet, matchVerdict, bendSlopes, shapeGap, ENGLAND_BEND, scoreBend, runSweep, SLOPE_FROM, FEW_CASES };

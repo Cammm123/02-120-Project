@@ -9,8 +9,8 @@ const M_PEOPLE = 20000;
  * Everything the page shows, for one setting. `sim` is a runReport result or null.
  * Returns the exact curve, the real curve (raw and shifted), the fits and the lifetime risk.
  */
-function pageNumbers(r, p, N, cancerIndex, sim) {
-  const exactGroups = expectedRates(N, r, p);
+function pageNumbers(r, p, N, cancerIndex, sim, carcinogen = null) {
+  const exactGroups = expectedRates(N, r, p, carcinogen);
   const mids = (gs) => gs.map((g) => g.start + 2.5);
   const fromSlopeAge = (gs) => gs.filter((g) => g.start >= SLOPE_FROM && g.rate > 0);
   const exactUsed = fromSlopeAge(exactGroups);
@@ -22,6 +22,12 @@ function pageNumbers(r, p, N, cancerIndex, sim) {
   const realUsed = fromSlopeAge(realGroups);
   const realFit = logLogFit(mids(realUsed), realUsed.map((g) => g.rate));
   const k = exactFit ? shiftToMeet(realFit, exactFit, MEET_AGE) : 1;
+
+  // v2: the bend of the exact curve vs England lung cancer (spec V2.5, V2.6).
+  const lung = CI5.cancers.find((c) => c.name === "Lung");
+  const lungGroups = realRates(lung.cases, CI5.personYears);
+  const slopes = bendSlopes(exactGroups);
+  const bend = { ...slopes, ...scoreBend(slopes.before, slopes.after), shape: shapeGap(exactGroups, lungGroups) };
 
   return {
     exact: exactGroups.map((g) => ({ age: g.start + 2.5, rate: g.rate })),
@@ -35,6 +41,10 @@ function pageNumbers(r, p, N, cancerIndex, sim) {
     sim: sim ? sim.groups.map((g) => ({ age: g.start + 2.5, start: g.start, rate: g.simulatedRate, cases: g.simulatedCases, expected: g.expectedCases, z: g.z })) : null,
     simFit: sim ? sim.simulatedFit : null,
     match: sim ? matchSummary(sim) : null,
+    bend,
+    carcinogen,
+    // Expected cases (in a 20,000-person run) in 40-44 ... 60-64: below 10, a run can't measure "before".
+    fewBefore: exactGroups.filter((g) => g.start >= 40 && g.start <= 60).some((g) => g.casesPerPerson * M_PEOPLE < 10),
   };
 }
 
@@ -120,6 +130,12 @@ function drawGraph(nums, kind) {
   s.push(`<text x="${left}" y="24" font-size="15" font-weight="600" fill="${COLORS.ink}">${log ? "Log-log: the slope counts the hits" : "Plain axes: how fast the rate rises"}</text>`);
   // Ages used for the slope (25 to 85).
   s.push(`<rect x="${xp(25)}" y="${top}" width="${xp(85) - xp(25)}" height="${H - top - bottom}" fill="${COLORS.ink}" opacity="0.035"/>`);
+  // Carcinogen exposure ages (start to stop, stop not included), light orange.
+  const c = nums.carcinogen;
+  if (c && c.stop > c.start) {
+    const a1 = Math.max(c.start, xMin), a2 = Math.min(c.stop, 85);
+    if (a2 > a1) s.push(`<rect x="${xp(a1)}" y="${top}" width="${xp(a2) - xp(a1)}" height="${H - top - bottom}" fill="${COLORS.orange}" opacity="0.14"/>`);
+  }
   // Grid.
   for (const a of log ? [2, 5, 10, 20, 30, 50, 70, 100] : [0, 10, 20, 30, 40, 50, 60, 70, 80]) {
     s.push(`<line x1="${xp(a)}" y1="${top}" x2="${xp(a)}" y2="${H - bottom}" stroke="${COLORS.grid}"/>`);
@@ -188,19 +204,118 @@ function drawGraph(nums, kind) {
 // in-between values, so each move is a clear step). The slider gives an index.
 const P_VALUES = [0.001, 0.002, 0.003, 0.005, 0.0075, 0.01, 0.015, 0.02];
 const N_VALUES = [10, 25, 50, 100, 150, 200, 300, 400];
+// Carcinogen strength snaps to these (spec V2.8), capped at mMax(p).
+const M_VALUES = [1, 2, 5, 10, 20, 50, 100, 200];
+// Presets (spec V2.8, V2.9). p is an index into P_VALUES (3 = 0.005, 7 = 0.02),
+// N into N_VALUES (3 = 100, 7 = 400). job = which section the preset belongs to.
+const PRESETS = {
+  best: { job: 1, label: "Best match", r: 9, p: 3, N: 3, hit: 8, start: 20, stop: 70, m: 10 },
+  none: { job: 1, label: "No carcinogen", r: 9, p: 3, N: 3, hit: 8, start: 20, stop: 70, m: 1 },
+  spike: { job: 1, label: "Spike", r: 9, p: 3, N: 3, hit: 8, start: 70, stop: 75, m: 10 },
+  check: { job: 2, label: "Simulation check", r: 4, p: 3, N: 3, hit: 1, start: 10, stop: 40, m: 10 },
+  bendsim: { job: 2, label: "Bend you can simulate", r: 8, p: 7, N: 7, hit: 6, start: 40, stop: 65, m: 50 },
+};
 
+/** The m values allowed at this p (M_VALUES up to mMax(p)). */
+function mChoices(p) {
+  return M_VALUES.filter((m) => m <= mMax(p));
+}
+
+// --- Page wiring (browser only) -----------------------------------------------
 if (typeof document !== "undefined") {
   const $ = (id) => document.getElementById(id);
-  const state = { seed: 1, sim: null, simKey: null, running: false };
-  CI5.cancers.forEach((c, i) => $("cancer").add(new Option(c.name, i)));
+  const LUNG = CI5.cancers.findIndex((c) => c.name === "Lung");
 
-  const settings = () => ({
-    r: Number($("r").value),
-    p: P_VALUES[Number($("p").value)],
-    N: N_VALUES[Number($("N").value)],
-    cancer: Number($("cancer").value),
-  });
-  const key = (st) => `${st.r}|${st.p}|${st.N}|${state.seed}`;
+  /** The sliders for one job, as HTML. Ids start with the job's prefix ("j1-" or "j2-"). */
+  function controlsHtml(px, job) {
+    const slider = (id, label, min, max, value, left, right, extra = "") =>
+      `<div><label for="${px}${id}">${label}: <b id="${px}${id}Out"></b>${extra}</label>
+        <input id="${px}${id}" type="range" min="${min}" max="${max}" step="1" value="${value}">
+        <div class="ends"><span>${left}</span><span id="${px}${id}Right">${right}</span></div></div>`;
+    const presets = Object.entries(PRESETS).filter(([, pr]) => pr.job === job)
+      .map(([name, pr]) => `<button data-preset="${name}">${pr.label}</button>`).join("");
+    return `
+      ${slider("r", "Hits needed, <i>r</i>", 1, 10, 4, "1", "10")}
+      ${slider("p", "Chance of a hit per cell per year, <i>p</i>", 0, 7, 3, "0.001", "0.02")}
+      ${slider("N", "Cells per person, <i>N</i>", 0, 7, 3, "10", "400")}
+      ${job === 2 ? `<div><button id="${px}run" class="primary">Run simulation</button> <button id="${px}seed">New seed</button>
+        <div class="status" id="${px}status"></div></div>` : ""}
+      <div class="carcRow">
+        <div class="carcHead"><b>Carcinogen</b>: while exposed, one chosen hit's chance is multiplied by <i>m</i>.
+          <span id="${px}expText" class="expText"></span></div>
+        ${slider("hit", "Hit it speeds up", 1, 4, 1, "#1", "#4")}
+        ${slider("start", "Exposure starts at age", 0, 85, 0, "0", "85")}
+        ${slider("stop", "Exposure stops at age", 0, 85, 0, "0", "85", ' <span class="hint">(not included)</span>')}
+        ${slider("m", "Strength, <i>m</i>", 0, 7, 0, "1 (off)", "200")}
+        <div class="presets"><span class="hint">Presets${job === 2 ? " (each one also runs the simulation)" : ""}:</span>${presets}</div>
+      </div>`;
+  }
+
+  /**
+   * One job's section: its own sliders and settings. render(st) draws it.
+   * Returns { settings, applyPreset, fix }.
+   */
+  function makeJob(px, job, render) {
+    $(`${px}controls`).innerHTML = controlsHtml(px, job);
+    const el = (id) => $(px + id);
+
+    /** Keep the carcinogen sliders legal: hit <= r, stop >= start, m within mMax(p). */
+    function fix(moved) {
+      const r = Number(el("r").value);
+      el("hit").max = r;
+      el("hitRight").textContent = `#${r}`;
+      if (Number(el("hit").value) > r) el("hit").value = r;
+      if (moved === "start" && Number(el("stop").value) < Number(el("start").value)) el("stop").value = el("start").value;
+      if (moved === "stop" && Number(el("start").value) > Number(el("stop").value)) el("start").value = el("stop").value;
+      const choices = mChoices(P_VALUES[Number(el("p").value)]);
+      el("m").max = choices.length - 1;
+      if (Number(el("m").value) > choices.length - 1) el("m").value = choices.length - 1;
+      el("mRight").textContent = choices[choices.length - 1];
+    }
+
+    function settings() {
+      const p = P_VALUES[Number(el("p").value)];
+      const hit = Number(el("hit").value), start = Number(el("start").value), stop = Number(el("stop").value);
+      const m = mChoices(p)[Number(el("m").value)];
+      return {
+        r: Number(el("r").value), p, N: N_VALUES[Number(el("N").value)],
+        cancer: LUNG, // lung only (Cameron, 2026-11-28: the other cancers aren't part of the question)
+        // m = 1 or no exposure years = no carcinogen (the same curve, tested: V2.2).
+        carcinogen: m > 1 && stop > start ? { hit, start, stop, m } : null,
+        raw: { hit, start, stop, m },
+      };
+    }
+
+    /** Slider read-outs, then the job's own drawing. */
+    function update() {
+      const st = settings();
+      el("rOut").textContent = st.r;
+      el("pOut").textContent = st.p;
+      el("NOut").textContent = st.N;
+      el("hitOut").textContent = `#${st.raw.hit}`;
+      el("startOut").textContent = st.raw.start;
+      el("stopOut").textContent = st.raw.stop;
+      el("mOut").textContent = st.raw.m === 1 ? "1 (off)" : `${st.raw.m}× → ${+(st.raw.m * st.p).toPrecision(3)} per year for hit #${st.raw.hit}`;
+      el("expText").innerHTML = st.carcinogen ? `Now: hit #${st.raw.hit} × ${st.raw.m}, ${exposureText(st.raw.start, st.raw.stop)}.`
+        : `Now: no carcinogen (${st.raw.m === 1 ? "<i>m</i> = 1" : exposureText(st.raw.start, st.raw.stop)}).`;
+      render(st);
+    }
+
+    function applyPreset(name) {
+      const pr = PRESETS[name];
+      el("r").value = pr.r; el("p").value = pr.p; el("N").value = pr.N;
+      fix("r");
+      el("hit").value = pr.hit; el("start").value = pr.start; el("stop").value = pr.stop;
+      fix("m");
+      el("m").value = mChoices(P_VALUES[pr.p]).indexOf(pr.m);
+      update();
+    }
+
+    const ids = ["r", "p", "N", "hit", "start", "stop", "m"];
+    for (const id of ids) el(id).addEventListener("input", () => { fix(id); update(); });
+    fix("r");
+    return { settings, update, applyPreset, el, ids };
+  }
 
   /** Put a number in one of the big tiles, with smaller lines under it. */
   function tile(id, big, small) {
@@ -208,37 +323,63 @@ if (typeof document !== "undefined") {
     $(id).querySelector(".small").innerHTML = small;
   }
 
-  /** Redraw everything from the current sliders. The simulation is shown only if it matches them. */
-  function render() {
-    const st = settings();
-    $("rOut").textContent = st.r;
-    $("pOut").textContent = st.p;
-    $("NOut").textContent = st.N;
-    const sim = state.simKey === key(st) ? state.sim : null;
-    const nums = pageNumbers(st.r, st.p, st.N, st.cancer, sim);
+  // ---------------------------------------------------------------- Job 1
+  function renderJob1(st) {
+    const nums = pageNumbers(st.r, st.p, st.N, LUNG, null, st.carcinogen);
+    const b = nums.bend;
+    const f2 = (v) => (v === null ? "–" : v.toFixed(2));
+    const verdict = b.passes
+      ? (b.shape !== null && b.shape > 0.1
+        ? `<span class="pass">✓ Passes</span> <span class="warn">but the whole shape is off (shape gap ${b.shape.toFixed(3)}): a spike, not England's curve</span>`
+        : `<span class="pass">✓ Bends like England: both slopes within ±1</span>`)
+      : `<span class="fail">✗ Doesn't bend like England</span>`;
+    tile("j1-tBend", `before ${f2(b.before)} · after ${f2(b.after)} &nbsp;<span class="hint">England 8.17 · 1.89</span>`,
+      `${verdict}${st.carcinogen ? "" : " With no carcinogen the curve is nearly straight, so it can't bend."}`);
+    $("j1-logGraph").innerHTML = drawGraph(nums, "log");
+    $("j1-plainGraph").innerHTML = drawGraph(nums, "plain");
+  }
+  const job1 = makeJob("j1-", 1, renderJob1);
 
+  // ---------------------------------------------------------------- Job 2
+  const state = { seed: 1, sim: null, simKey: null, running: false };
+  const key = (st) => `${st.r}|${st.p}|${st.N}|${JSON.stringify(st.carcinogen)}|${state.seed}`;
+
+  function renderJob2(st) {
+    const sim = state.simKey === key(st) ? state.sim : null;
+    const nums = pageNumbers(st.r, st.p, st.N, st.cancer, sim, st.carcinogen);
     const r2 = (fit) => `<span class="r2">R² ${fit.rSquared.toFixed(3)}</span>`;
-    tile("tLife", `${(100 * nums.lifetimeRisk).toFixed(1)}%`, "Chance a simulated person gets cancer by age 85.");
-    tile("tExact", nums.exactFit ? nums.exactFit.slope.toFixed(2) : "–",
+    const risk = 100 * nums.lifetimeRisk;
+    tile("j2-tLife", risk >= 0.1 ? `${risk.toFixed(1)}%` : `${risk.toPrecision(2)}%`, "Chance a simulated person gets cancer by age 85.");
+    tile("j2-tExact", nums.exactFit ? nums.exactFit.slope.toFixed(2) : "–",
       nums.exactFit
-        ? `What the model predicts, worked out by formula, with no randomness. The simple rule says about r − 1 = ${st.r - 1}; ` +
-          `the exact slope comes out lower when hits are common.${r2(nums.exactFit)}`
+        ? `What the model predicts, worked out by formula, with no randomness (ages 25–84). The simple rule says about <i>r</i> − 1 = ${st.r - 1}; ` +
+          `it comes out lower when hits are common.${r2(nums.exactFit)}`
         : "No cases from age 25 up, so no slope.");
-    tile("tSim", nums.simFit ? nums.simFit.slope.toFixed(2) : "–",
+    const simCases = sim ? sim.groups.filter((g) => g.start >= SLOPE_FROM).reduce((t, g) => t + g.simulatedCases, 0) : 0;
+    tile("j2-tSim", nums.simFit ? nums.simFit.slope.toFixed(2) : "–",
       nums.simFit
         ? `What one run of 20,000 simulated people gave. It wobbles around the exact slope from run to run.${r2(nums.simFit)}`
-        : state.sim ? "Settings changed: press Run simulation again." : "Press Run simulation.");
-    tile("tReal", nums.realFit.slope.toFixed(2), `Measured from real cancer cases (choose the cancer above).${r2(nums.realFit)}`);
-
-    $("matchResults").innerHTML = matchHtml(nums.match, !!state.sim);
-    $("logGraph").innerHTML = drawGraph(nums, "log");
-    $("plainGraph").innerHTML = drawGraph(nums, "plain");
+        : sim
+          ? `No slope: this run had ${simCases} cancer${simCases === 1 ? "" : "s"} from age 25 up, which is too few to fit a line. Cancer is too rare at these settings for 20,000 people, so try one of the presets below.`
+          : state.sim ? "You changed the settings since the last run, so press Run simulation again." : "Press Run simulation, or one of the presets below.");
+    tile("j2-tReal", nums.realFit.slope.toFixed(2), `Measured from real lung cancer cases in English men, 2013–17, over ages 25–84.${nums.exactFit
+      ? ` It is ${nums.realFit.slope > nums.exactFit.slope ? "steeper" : "less steep"} than the model's exact slope at these settings (${nums.exactFit.slope.toFixed(2)}).` : ""}${r2(nums.realFit)}`);
+    $("j2-match").innerHTML = matchHtml(nums.match, !!state.sim);
+    $("j2-logGraph").innerHTML = drawGraph(nums, "log");
+    $("j2-plainGraph").innerHTML = drawGraph(nums, "plain");
     renderData(nums);
   }
+  const job2 = makeJob("j2-", 2, renderJob2);
 
-  /** The results half of the match panel (the "How to read these" box is fixed text in index.html). */
+  /** The match panel's results (the "How to read these" box is fixed text in index.html). */
   function matchHtml(m, ranBefore) {
-    if (!m) return `<div>${ranBefore ? "Settings changed: press Run simulation again." : "Press Run simulation to compare it with the exact model."}</div>`;
+    if (!m) return `<div>${ranBefore ? "Settings changed: press Run simulation again." : "Press Run simulation (or a preset) to compare it with the exact model."}</div>`;
+    if (m.rows.every((g) => g.simulated === 0)) {
+      const expected = m.rows.reduce((t, g) => t + g.expected, 0);
+      return `<div class="verdict">No cancers in this run from age 25 up.</div>
+        <div>The exact model expected only ${expected < 0.1 ? expected.toPrecision(2) : expected.toFixed(1)} in all 20,000 people, so there is nothing to
+        compare. Use a preset (Simulation check, or Bend you can simulate) for settings with enough cases.</div>`;
+    }
     const v = m.verdict;
     const verdict = v
       ? (v.matches
@@ -263,7 +404,7 @@ if (typeof document !== "undefined") {
       const why = g.note === "few cases" ? "fewer than 10 expected: not counted"
         : g.note ? g.note : `${g.z > 0 ? "more" : "fewer"} than expected`;
       return `<tr${counted ? "" : ' class="dim"'}><td>${g.start}–${g.end}</td><td>${g.simulated}</td><td>${g.expected.toFixed(1)}</td>` +
-        `<td>${g.z === null ? "–" : `<span class="${counted ? level : ""}">${g.z.toFixed(2)}</span>`}</td><td>${bar}</td><td>${why}</td></tr>`;
+        `<td>${g.z === null ? "–" : `<span class="${counted ? level : ""}">${(Math.abs(g.z) < 0.005 ? 0 : g.z).toFixed(2)}</span>`}</td><td>${bar}</td><td>${why}</td></tr>`;
     }).join("");
     return `${verdict}
       <div><b>Largest gap:</b> ${worst}</div>
@@ -271,52 +412,65 @@ if (typeof document !== "undefined") {
         (pass line ${v ? v.passLine.toFixed(1) : "–"}).</div>
       ${extra}
       <table class="gaps">
-        <thead><tr><th>Ages</th><th>Simulated cancers</th><th>Expected cancers</th><th>Gap (z)</th><th></th><th>Direction</th></tr></thead>
+        <thead><tr><th>Ages</th><th>Simulated cancers</th><th>Expected cancers</th><th>Gap (<i>z</i>)</th><th>Size of gap</th><th>Direction</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
-      <div class="small">Every age group from 25 up. Grey rows expected too few cancers for a reliable gap, so they are left out of the total.</div>`;
+      <div class="small">The table lists every age group from 25 up. Each bar's length shows the size of that group's gap (<i>z</i>, ignoring
+        whether it is above or below), and its color follows the same bands as the numbers: blue-grey below 2, yellow from 2 to 3,
+        red above 3. Grey rows (and grey bars) expected fewer than 10 cancers, which is too few for a reliable gap, so they are
+        left out of the total miss.</div>`;
   }
 
-  /** The About Data tab: where the real numbers come from, for the chosen cancer. */
+  /** The About Data tab: where the real numbers come from, for the cancer chosen in Job 2. */
   function renderData(nums) {
     $("dataCancer").textContent = nums.cancerName;
     $("dataSlope").textContent = `${nums.realFit.slope.toFixed(2)} (R² ${nums.realFit.rSquared.toFixed(3)}, ages 25–84)`;
     $("dataShift").textContent = nums.exactFit
-      ? `×${nums.k.toPrecision(3)} (so the real line meets the model's exact line at age ${MEET_AGE})`
+      ? `×${nums.k.toPrecision(3)} (so the real line meets the model's exact line at age ${MEET_AGE}, in Job 2)`
       : "not shifted (the model has no slope at these settings)";
     $("dataRows").innerHTML = nums.realGroups.map((g) =>
       `<tr${g.start >= SLOPE_FROM ? "" : ' class="dim"'}><td>${g.start}–${g.end}</td><td>${g.cases.toLocaleString("en-US")}</td>` +
       `<td>${g.personYears.toLocaleString("en-US")}</td><td>${g.rate === null ? "–" : per100k(g.rate)}</td></tr>`).join("");
   }
 
-  /** Lock the controls and show "running" while the simulation works. */
+  /** Lock Job 2's controls and show "running" while the simulation works. */
   function setBusy(busy) {
     state.running = busy;
-    $("graphs").classList.toggle("busy", busy);
-    $("run").textContent = busy ? "Running…" : "Run simulation";
-    for (const id of ["run", "seed", "r", "p", "N", "cancer"]) $(id).disabled = busy;
+    $("j2-graphs").classList.toggle("busy", busy);
+    $("j2-run").textContent = busy ? "Running…" : "Run simulation";
+    for (const id of ["run", "seed", ...job2.ids]) $(`j2-${id}`).disabled = busy;
+    for (const b of document.querySelectorAll("#job2 [data-preset]")) b.disabled = busy;
   }
 
   /**
-   * Run the 20,000-person simulation (about a second). The page can't redraw
-   * while it runs, so show the "running" look first and wait two frames until
-   * the browser has painted it, then do the work.
+   * Run the 20,000-person simulation (about a second; a few seconds at N = 400).
+   * The page can't redraw while it runs, so show the "running" look first and
+   * wait two frames until the browser has painted it, then do the work.
    */
   function runSim() {
     if (state.running) return;
     setBusy(true);
-    $("status").textContent = "Simulating 20,000 people…";
+    $("j2-status").textContent = "Simulating 20,000 people…";
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      const st = settings();
+      const st = job2.settings();
       const t0 = performance.now();
-      state.sim = runReport(M_PEOPLE, st.N, st.r, st.p, state.seed);
+      state.sim = runReport(M_PEOPLE, st.N, st.r, st.p, state.seed, st.carcinogen);
       state.simKey = key(st);
       const ms = performance.now() - t0;
-      $("status").textContent = `Done in ${ms < 1000 ? Math.round(ms) + " ms" : (ms / 1000).toFixed(1) + " s"} (seed ${state.seed}).`;
+      $("j2-status").textContent = `Done in ${ms < 1000 ? Math.round(ms) + " ms" : (ms / 1000).toFixed(1) + " s"} (seed ${state.seed}).`;
       setBusy(false);
-      render();
+      job2.update();
     }));
   }
+  $("j2-run").addEventListener("click", runSim);
+  $("j2-seed").addEventListener("click", () => { state.seed += 1; runSim(); });
+
+  /** Presets: Job 1's only redraw (exact formula); Job 2's also run the simulation. */
+  function applyPreset(name) {
+    if (PRESETS[name].job === 1) job1.applyPreset(name);
+    else { job2.applyPreset(name); runSim(); }
+  }
+  for (const b of document.querySelectorAll("[data-preset]")) b.addEventListener("click", () => applyPreset(b.dataset.preset));
 
   /** Tooltip: show a dot's data-tip next to the pointer. */
   const tip = $("tip");
@@ -348,10 +502,12 @@ if (typeof document !== "undefined") {
     });
   }
 
-  for (const id of ["r", "p", "N", "cancer"]) $(id).addEventListener("input", render);
-  $("run").addEventListener("click", runSim);
-  $("seed").addEventListener("click", () => { state.seed += 1; runSim(); });
-  render();
+  // Start: Job 1 on the best match (the answer), Job 2 on v1's defaults (r 4, no carcinogen).
+  job1.applyPreset("best");
+  job2.update();
+  // A link like index.html#bendsim opens with that preset and scrolls to its job.
+  const fromLink = location.hash.slice(1);
+  if (PRESETS[fromLink]) requestAnimationFrame(() => { applyPreset(fromLink); $(`job${PRESETS[fromLink].job}`).scrollIntoView(); });
 }
 
-if (typeof module !== "undefined") module.exports = { pageNumbers, drawGraph, matchSummary, zLevel, P_VALUES, N_VALUES };
+if (typeof module !== "undefined") module.exports = { pageNumbers, drawGraph, matchSummary, zLevel, mChoices, P_VALUES, N_VALUES, M_VALUES, PRESETS };

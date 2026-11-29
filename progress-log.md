@@ -738,3 +738,31 @@ age 20 up the points follow the line; groups 0-4 and 5-9 have no cases, and
    p = 0.003), the new graphs, check run speed in the browser; deploy.
 2. README (Nov 29): the answer, the shape-gap question, limitations.
 3. Video (Nov 30).
+
+## 2026-11-28 to 11-29: v2 on the page, split into two jobs
+
+- Quizzes (notes/quiz-log.md), now in the Dec 3 assessment style (figures,
+  design decisions, plain-words code). Course details on the assessment
+  saved in course/guidelines.md; the quiz skill follows them.
+- Found first: at r = 9 a 20,000-person run has ~0.005 cases, so the page
+  answers the question with the EXACT curve; the simulation is the check.
+  The sweep's pattern holds at other p (p = 0.01: 170 pass; p = 0.02: 207;
+  late hit, stop ~65-70).
+- My design (spec V2.9): the Model tab is two jobs with their own controls.
+  - Job 1, can a carcinogen bend the curve like England's: carcinogen
+    sliders, presets (Best match, No carcinogen, Spike), the bend tile, the
+    equations behind it, the sweep (40 x 153 x 7 = 42,840 settings) and
+    "What we learned".
+  - Job 2, is the code right: the simulation, the match table, presets
+    Simulation check and Bend you can simulate (N 400, p 0.02, r 8, hit 6 x50,
+    ages 40-64: 10 seeds, average total miss 10.3 vs ~9 expected, 1 fail in 10).
+  - Other cancers removed (lung only). Variables in italics. Text in full
+    sentences and bullets; I rewrote parts of it.
+- New tested helpers: mMax (m slider stops at 1/p rounded down; p = 0.003 ->
+  333) and exposureText. 415 tests pass.
+- Learned: the total miss is a chi-square-style total and the pass-line score
+  is a sum of squared errors; neither is an MSE (no averaging).
+
+### Next steps
+1. README: the answer, the shape gap, limitations (generations, yearly step).
+2. Video (Nov 30).

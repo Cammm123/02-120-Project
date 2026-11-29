@@ -36,6 +36,22 @@ explain and defend the science and math of the simulator without notes.
   with a start and stop age, should do to the curve (the old-age bend).
 - Engineering decisions: the seeded random generator, the Int32Array speed fix.
 
+## Match the Dec 3 assessment (course/guidelines.md, added 2026-11-28)
+Free response, no code recall. Every quiz should include at least ONE of:
+- a FIGURE question: name a figure from output/ or output/learn/ (Cameron
+  opens it) and ask what a specific mark, number or colour means, or what
+  would change if a setting changed;
+- a DESIGN DECISION question: why we chose X over Y (spec.txt DECIDED lines,
+  LIMITATIONS), and what would happen with the other choice;
+- a "how does this part of the code work" question in plain words, including
+  functions Claude wrote (e.g. stepYear, bendSlopes, runSweep, chanceTable).
+Prefer "what happens if this setting is much bigger, or 0?" questions.
+Cameron asked (2026-11-28) for MORE "how does this code work" questions about
+functions Claude wrote, with a small worked example (e.g. "what's in
+chanceTable's row for age 30?"): include one in every quiz.
+Figures to rotate through: output/learn/1-13, output/v1-fit.svg,
+output/v1-rates.svg, output/v2-best.svg, output/v2-pass-map.svg.
+
 ## Asking
 - One question at a time. Wait for the answer before the next.
 - Mix forms: explain-in-your-own-words, a small hand calculation, predict what

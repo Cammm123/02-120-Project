@@ -68,3 +68,17 @@ it's right, and whether you used AI to learn rather than to avoid learning."
 | Fri Nov 20 | Journal checkpoint 3; first version live on the web |
 | Tue Dec 1 | Demo day; final app, code, video due |
 | Thu Dec 3 | Project assessment, in class |
+
+## Project assessment: what it looks like (from course staff, added 2026-11-28)
+
+- Free-response, on paper. General project questions plus questions about MY
+  project: my build journal, my app, and figures I made.
+- Example style (for a galaxy simulator): why the all-pairs version gets too
+  slow; the idea behind the speed-up in an everyday picture; "(with a
+  picture) what do the 5 and 3 in the gray circles mean?"; "should the code
+  treat all six stars as one? why or why not?"; "what is theta for, and what
+  happens if it's much bigger, or 0?"
+- No code recall. They ask whether I understand what I made and why it works.
+- To prepare: reread the journal; be able to explain every figure, every key
+  design decision, and how the main parts of the code work, including the
+  parts the AI wrote.
