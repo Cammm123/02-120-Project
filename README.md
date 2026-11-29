@@ -41,10 +41,41 @@ of cancer rate against age: "before" (ages 40–64) and "after" (ages 75–84). 
 which this model leaves out, is that older generations of men smoked less when they were young (Armitage & Doll,
 p. 7). See Limitations.
 
-**How we know the answer is right:** the answer comes from the exact formula, so the app checks that formula against
-a separate simulation of 20,000 people that only flips coins (Job 2 on the page). They agree: with the Simulation
-check preset, the total miss averaged 12.7 over 5 seeds, where chance alone gives about 12, and every seed was under
-the pass line of 26.7. The formula itself is tested against hand calculations (415 tests).
+## How we know the answer is right: three pieces that check each other
+
+```mermaid
+flowchart TD
+    R["<b>The rules</b><br/>N cells · r hits in order · chance p per year<br/>m × p for one hit while exposed"]
+    F["<b>1. Exact formula</b> (stepping table)<br/>works out the rate from the rules, no randomness"]
+    S["<b>2. Simulation</b><br/>20,000 people flipping coins, never uses the formula"]
+    D["<b>3. Real data</b><br/>new lung cancer cases, English men, 2013–17 (CI5)"]
+    R --> F
+    R --> S
+    F <-->|"must agree (Job 2): is the code right?"| S
+    F -->|"compare the shape (Job 1): can a carcinogen bend the curve?"| D
+```
+
+1. **The exact formula** works out the cancer rate straight from the rules, with no randomness. It is fast (42,840
+   settings in half a second), so it is what **answers the question**: the sweep and the bend tile on the page.
+2. **The simulation** follows the same rules in a completely different way: it only flips coins, for every cell,
+   every year. If the two agree, the formula and the carcinogen code really do what the rules say. With the
+   Simulation check preset, the total miss averaged 12.7 over 5 seeds, where chance alone gives about 12, and every
+   seed was under the pass line of 26.7. **This checks the code, not the science.**
+3. **The real data** is what the formula's curve is compared with: both slopes within ±1, plus the shape gap.
+   **This is the science:** can the rules, with a carcinogen, produce England's shape?
+
+Underneath all three, **415 tests** check each small piece against hand calculations.
+
+| Check | What it proves | What it doesn't prove |
+|---|---|---|
+| Tests against hand calculations | each function is right on cases small enough to work out by hand | that the pieces fit together |
+| Simulation against the formula | the formula follows the rules, at the model's real size | that the rules are right |
+| Formula against England | the rules, with a carcinogen, *can* make England's shape | that this *is* why England's curve bends |
+
+No amount of checking the code can show that the rules are the real biology. That is why the last box matters: if
+the code agreed with itself but no setting matched England, the rules or the carcinogen idea would be wrong. And even
+with a match, another explanation remains open: older generations of men smoked less when they were young
+(Armitage & Doll, p. 7), which this model leaves out.
 
 ## What the app does
 
