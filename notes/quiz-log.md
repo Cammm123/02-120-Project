@@ -72,3 +72,24 @@ words (Cameron asked for more of these).
    Then right: if +-0.5 gave 0, the answer would depend on our choice.
 Weak spots to retry: name the exact number on the page that answers a
 question (shape gap); sensitivity check (why report other pass lines).
+
+## 2026-11-30 (first long quiz: 8 questions; Cameron prefers design questions)
+1. FIGURE 1-same-slope: doubling age at slope 3 -> said ~10x, then right
+   (x 2^3 = 8); height = N AND p (named only N), slope = r -> mostly right.
+2. FIGURE 2-counting-ways: r = 5 -> 16x, slope 4 = r - 1 -> right.
+3. FIGURE 8-why-2.84: bigger p -> slope further below 3 (misses shrink
+   faster) -> right.
+4. DESIGN multiplier m vs exposed chance -> right (0.05 is 10x at p 0.005 but
+   5x at p 0.01).
+5. DESIGN stop age not included -> right (30 years = stop - start; start =
+   stop is the off switch for the V2.2 test; one year under the other rule).
+6. DESIGN yearly steps (25,099 vs 5,033) -> mostly right; first said A&D works
+   in months (it's continuous time); fixed.
+7. DESIGN why the shape gap isn't the pass line -> partial: first reasoned it
+   would fail good curves; real reason: it PASSES a curve with no bend
+   (straight r = 8, 0.035). Then right. Named No carcinogen (r 9: 0.113).
+8. DESIGN sweep vs optimizer -> partial: map answers "can" AND "which kinds";
+   an optimizer could land on a spike (ranks 8-10) and misses the patterns
+   (no hits 1-3, stops at 60-75, 102 spikes).
+Weak spots to retry: which way the shape gap would fail as a pass line;
+height comes from N and p; A&D uses continuous time.

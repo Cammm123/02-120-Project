@@ -2,7 +2,7 @@
 
 **Live app:** https://02-120-project-web.vercel.app
 
-**Video demo (5 min):** *link added after recording*
+**Video demo (5 min):** https://youtu.be/OtcxzW0STDc
 
 Cameron Kani · 02-120 Programming for Scientists, Carnegie Mellon University · Fall 2026
 

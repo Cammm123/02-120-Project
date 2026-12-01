@@ -8,6 +8,14 @@ description: Quiz Cameron with 3 questions on the science and math behind the ca
 Goal: by the closed, on-paper project assessment (Thu Dec 3), Cameron can
 explain and defend the science and math of the simulator without notes.
 
+## Length (Cameron, 2026-11-30)
+Until the assessment on Thu Dec 3: 15-30 minutes a day, about 6-8 questions
+(not 3). Cover the figures in the README's "Pictures" section, the design
+decisions, the code in plain words, and the three-pieces diagram.
+Cameron prefers DESIGN DECISION questions ("why X, not Y? what goes wrong with
+Y?"): make them most of each quiz. Keep exactly one figure question per quiz
+(the assessment includes figure questions).
+
 ## Before asking
 1. Read `notes/quiz-log.md` (create it if missing). Look at which topics were
    missed or shaky before, and which were asked recently.
